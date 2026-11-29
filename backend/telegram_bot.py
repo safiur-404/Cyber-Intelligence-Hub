@@ -8,6 +8,7 @@ from threat_filter import classify
 load_dotenv()
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
+NO_ALERT_SOURCES = {"Exploit-DB"}
 
 
 def send(text):
@@ -83,6 +84,10 @@ def alert_priority_news():
                            ORDER BY id DESC LIMIT 200""").fetchall()
     sent = 0
     for source, title, link, published, summary in rows:
+        if source in NO_ALERT_SOURCES:
+            conn.execute("INSERT INTO alerts_sent VALUES (?)", ("news:" + link,))
+            conn.commit()
+            continue
         result = classify(title, summary)
         if result:
             if sent >= 10:

@@ -6,13 +6,14 @@ FEEDS = {
     "BleepingComputer": "https://www.bleepingcomputer.com/feed/",
     "Krebs on Security": "https://krebsonsecurity.com/feed/",
     "Dark Reading": "https://www.darkreading.com/rss.xml",
+    "Google Cloud Threat Intel": "https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/",
     "SANS ISC": "https://isc.sans.edu/rssfeed.xml",
     "Cisco Talos": "https://blog.talosintelligence.com/rss/",
     "Unit 42": "https://unit42.paloaltonetworks.com/feed/",
     "The DFIR Report": "https://thedfirreport.com/feed/",
-    "Google Cloud Threat Intel": "https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/",
+    "Project Zero": "https://googleprojectzero.blogspot.com/feeds/posts/default",
+    "Exploit-DB": "https://www.exploit-db.com/rss.xml",
 }
-
 def init_db():
     conn = sqlite3.connect("hub.db")
     conn.execute("""CREATE TABLE IF NOT EXISTS news (
