@@ -3,10 +3,12 @@ import sys
 import sqlite3
 import requests
 from dotenv import load_dotenv
+from threat_filter import classify
 
 load_dotenv()
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
+
 
 def send(text):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
@@ -17,40 +19,96 @@ def send(text):
     }, timeout=30)
     r.raise_for_status()
 
+
+def format_alert(level, heading, fields, link, published):
+    lines = [f"Type:  {level}", "Cyber Intelligence Alert", heading, ""]
+    for k, v in fields:
+        lines.append(f"{k}: {v}")
+    lines.append("Status: Verification required")
+    lines.append(f"Published: {published}")
+    lines.append(f"Link: {link}")
+    return "\n".join(lines)
+
+
 def alert_new_kev():
     conn = sqlite3.connect("hub.db")
     conn.execute("CREATE TABLE IF NOT EXISTS alerts_sent (item_id TEXT PRIMARY KEY)")
 
-    already = conn.execute("SELECT COUNT(*) FROM alerts_sent").fetchone()[0]
+    already = conn.execute(
+        "SELECT COUNT(*) FROM alerts_sent WHERE item_id LIKE 'CVE-%'").fetchone()[0]
     if already == 0:
-        # প্রথমবার: পুরনো ১৮০০+ entry-র alert পাঠাবে না, শুধু চিহ্নিত করে রাখবে
         conn.execute("INSERT OR IGNORE INTO alerts_sent SELECT cve_id FROM kev")
         conn.commit()
-        print("Baseline set. এখন থেকে শুধু নতুন KEV-এর alert যাবে।")
+        print("KEV baseline set.")
         return
 
     rows = conn.execute("""SELECT cve_id, vendor, product, name, date_added,
-                                  ransomware_use, required_action
+                                  ransomware_use
                            FROM kev
                            WHERE cve_id NOT IN (SELECT item_id FROM alerts_sent)
                            LIMIT 20""").fetchall()
-    for cve, vendor, product, name, added, ransom, action in rows:
-        msg = (f"🚨 CISA KEV: {cve}\n"
-               f"{vendor} {product}\n"
-               f"{name}\n"
-               f"Added: {added}\n"
-               f"Ransomware use: {ransom}\n"
-               f"Action: {action[:300]}\n"
-               f"https://nvd.nist.gov/vuln/detail/{cve}")
+    for cve, vendor, product, name, added, ransom in rows:
+        level = "CRITICAL"
+        msg = format_alert(
+            level, "New Actively Exploited Vulnerability (CISA KEV)",
+            [("CVE", cve),
+             ("Affected", f"{vendor} {product}"),
+             ("Category", name),
+             ("Severity", "Actively exploited (CISA KEV)"),
+             ("Ransomware use", ransom or "Unknown"),
+             ("Source", "CISA KEV")],
+            f"https://nvd.nist.gov/vuln/detail/{cve}", added)
         send(msg)
         conn.execute("INSERT INTO alerts_sent VALUES (?)", (cve,))
         conn.commit()
-    print(f"{len(rows)} alerts sent")
+    print(f"{len(rows)} KEV alerts sent")
+
+
+def alert_priority_news():
+    conn = sqlite3.connect("hub.db")
+    conn.execute("CREATE TABLE IF NOT EXISTS alerts_sent (item_id TEXT PRIMARY KEY)")
+
+    baseline = conn.execute(
+        "SELECT 1 FROM alerts_sent WHERE item_id='news:__baseline__'").fetchone()
+    if not baseline:
+        conn.execute("INSERT OR IGNORE INTO alerts_sent "
+                     "SELECT 'news:' || link FROM news")
+        conn.execute("INSERT OR IGNORE INTO alerts_sent VALUES ('news:__baseline__')")
+        conn.commit()
+        print("News baseline set.")
+        return
+
+    rows = conn.execute("""SELECT source, title, link, published, summary FROM news
+                           WHERE 'news:' || link NOT IN (SELECT item_id FROM alerts_sent)
+                           ORDER BY id DESC LIMIT 200""").fetchall()
+    sent = 0
+    for source, title, link, published, summary in rows:
+        result = classify(title, summary)
+        if result:
+            if sent >= 10:
+                continue  # বাকিগুলো পরের বারে যাবে
+            level, category = result
+            msg = format_alert(
+                level, title,
+                [("Category", category), ("Source", source)],
+                link, published)
+            send(msg)
+            sent += 1
+        conn.execute("INSERT INTO alerts_sent VALUES (?)", ("news:" + link,))
+        conn.commit()
+    print(f"{sent} priority news alerts sent")
+
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "test":
+    arg = sys.argv[1] if len(sys.argv) > 1 else ""
+    if arg == "test":
         send("✅ Cyber Intelligence Hub bot কাজ করছে!")
-        print("Test message sent")
+    elif arg == "sample":
+        send(format_alert(
+            "CRITICAL", "New Vulnerability Detected",
+            [("CVE", "CVE-0000-0000 (নমুনা)"), ("Severity", "Critical"),
+             ("Category", "Remote Code Execution"), ("Source", "Official Security Advisory")],
+            "https://example.com", "2026-11-30"))
     else:
         alert_new_kev()
-    
+        alert_priority_news()

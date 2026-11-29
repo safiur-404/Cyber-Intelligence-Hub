@@ -20,6 +20,11 @@ def job():
         telegram_bot.alert_new_kev()
     except Exception as e:
         print("Telegram error:", e)
+    try:
+        telegram_bot.alert_new_kev()
+        telegram_bot.alert_priority_news()
+    except Exception as e:
+        print("Telegram error:", e)
 
 
 if __name__ == "__main__":
