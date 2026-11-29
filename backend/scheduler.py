@@ -1,33 +1,33 @@
+import sys
+import os
 from datetime import datetime
 from apscheduler.schedulers.blocking import BlockingScheduler
 
-import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "reports"))
 import daily_digest
 import collector
 import cve_monitor
+import cirt_monitor
 import telegram_bot
+
+
+def run_step(name, func):
+    try:
+        func()
+    except Exception as e:
+        print(f"{name} error:", e)
 
 
 def job():
     print(f"[{datetime.now():%Y-%m-%d %H:%M}] চেক শুরু...")
-    try:
-        collector.collect()
-    except Exception as e:
-        print("RSS error:", e)
-    try:
-        cve_monitor.collect_kev()
-    except Exception as e:
-        print("KEV error:", e)
-    try:
-        telegram_bot.alert_new_kev()
-    except Exception as e:
-        print("Telegram error:", e)
-    try:
-        telegram_bot.alert_new_kev()
-        telegram_bot.alert_priority_news()
-    except Exception as e:
-        print("Telegram error:", e)
+    # ১. আগে সব source থেকে তথ্য সংগ্রহ
+    run_step("RSS", collector.collect)
+    run_step("KEV", cve_monitor.collect_kev)
+    run_step("CIRT", cirt_monitor.collect_cirt)
+    # ২. তারপর alert
+    run_step("KEV alert", telegram_bot.alert_new_kev)
+    run_step("News alert", telegram_bot.alert_priority_news)
+    run_step("CIRT alert", telegram_bot.alert_new_cirt)
 
 
 if __name__ == "__main__":

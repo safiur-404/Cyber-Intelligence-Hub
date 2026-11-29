@@ -82,7 +82,19 @@ def build_digest():
         out.append(f"• {cve} — {vendor} {product}{extra}")
 
     out.append("")
-    out.append("ℹ️ Bangladesh updates, GitHub projects ও NVD CVE তালিকা পরের ধাপে যোগ হবে।")
+    try:
+        bd = conn.execute("""SELECT kind, published, title, url FROM cirt
+                             WHERE published >= date('now','-7 day')
+                             ORDER BY published DESC LIMIT 5""").fetchall()
+    except sqlite3.OperationalError:
+        bd = []
+    out.append(f"🇧🇩 Bangladesh CIRT (গত ৭ দিন): {len(bd)}টি")
+    for kind, published, title, url in bd:
+        out.append(f"• [{kind}] {title}")
+        out.append(f"  {published[:10]} — {url}")
+
+    out.append("")
+    out.append("ℹ️ GitHub projects ও NVD CVE তালিকা পরের ধাপে যোগ হবে।")
 
     # সফলভাবে পাঠানোর পরেই state বদলাবে, তাই পাঠাতে ব্যর্থ হলে news হারাবে না
     return conn, "\n".join(out), (max(r[0] for r in rows) if rows else last_id)

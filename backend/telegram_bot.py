@@ -98,6 +98,36 @@ def alert_priority_news():
         conn.commit()
     print(f"{sent} priority news alerts sent")
 
+def alert_new_cirt():
+    conn = sqlite3.connect("hub.db")
+    conn.execute("CREATE TABLE IF NOT EXISTS alerts_sent (item_id TEXT PRIMARY KEY)")
+    conn.execute("""CREATE TABLE IF NOT EXISTS cirt (
+        url TEXT PRIMARY KEY, kind TEXT, title TEXT, published TEXT, summary TEXT)""")
+
+    baseline = conn.execute(
+        "SELECT 1 FROM alerts_sent WHERE item_id='cirt:__baseline__'").fetchone()
+    if not baseline:
+        conn.execute("INSERT OR IGNORE INTO alerts_sent SELECT 'cirt:' || url FROM cirt")
+        conn.execute("INSERT OR IGNORE INTO alerts_sent VALUES ('cirt:__baseline__')")
+        conn.commit()
+        print("CIRT baseline set.")
+        return
+
+    rows = conn.execute("""SELECT url, kind, title, published, summary FROM cirt
+                           WHERE 'cirt:' || url NOT IN (SELECT item_id FROM alerts_sent)
+                           ORDER BY published DESC LIMIT 10""").fetchall()
+    for url, kind, title, published, summary in rows:
+        res = classify(title, summary)
+        level = res[0] if res else "HIGH"
+        category = res[1] if res else f"BGD e-GOV CIRT {kind}"
+        msg = format_alert(
+            level, f"Bangladesh CIRT {kind}: {title}",
+            [("Category", category), ("Source", "BGD e-GOV CIRT (Official)")],
+            url, published)
+        send(msg)
+        conn.execute("INSERT INTO alerts_sent VALUES (?)", ("cirt:" + url,))
+        conn.commit()
+    print(f"{len(rows)} CIRT alerts sent")
 
 if __name__ == "__main__":
     arg = sys.argv[1] if len(sys.argv) > 1 else ""
@@ -109,6 +139,8 @@ if __name__ == "__main__":
             [("CVE", "CVE-0000-0000 (নমুনা)"), ("Severity", "Critical"),
              ("Category", "Remote Code Execution"), ("Source", "Official Security Advisory")],
             "https://example.com", "2026-11-30"))
+    
     else:
         alert_new_kev()
         alert_priority_news()
+        alert_new_cirt()
