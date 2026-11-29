@@ -8,6 +8,7 @@ import daily_digest
 import collector
 import cve_monitor
 import cirt_monitor
+import nvd_monitor
 import telegram_bot
 
 
@@ -24,10 +25,12 @@ def job():
     run_step("RSS", collector.collect)
     run_step("KEV", cve_monitor.collect_kev)
     run_step("CIRT", cirt_monitor.collect_cirt)
+    run_step("NVD", nvd_monitor.collect_nvd)
     # ২. তারপর alert
     run_step("KEV alert", telegram_bot.alert_new_kev)
     run_step("News alert", telegram_bot.alert_priority_news)
     run_step("CIRT alert", telegram_bot.alert_new_cirt)
+    run_step("NVD alert", telegram_bot.alert_new_nvd)
 
 
 if __name__ == "__main__":

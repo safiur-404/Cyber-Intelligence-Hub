@@ -133,6 +133,48 @@ def alert_new_cirt():
         conn.execute("INSERT INTO alerts_sent VALUES (?)", ("cirt:" + url,))
         conn.commit()
     print(f"{len(rows)} CIRT alerts sent")
+ALERT_SEVERITIES = {"CRITICAL"}  # HIGH-ও চাইলে {"CRITICAL", "HIGH"} করো
+
+
+def alert_new_nvd():
+    conn = sqlite3.connect("hub.db")
+    conn.execute("CREATE TABLE IF NOT EXISTS alerts_sent (item_id TEXT PRIMARY KEY)")
+    conn.execute("""CREATE TABLE IF NOT EXISTS cve_nvd (
+        cve_id TEXT PRIMARY KEY, published TEXT,
+        severity TEXT, score REAL, description TEXT)""")
+
+    baseline = conn.execute(
+        "SELECT 1 FROM alerts_sent WHERE item_id='nvd:__baseline__'").fetchone()
+    if not baseline:
+        conn.execute("INSERT OR IGNORE INTO alerts_sent SELECT 'nvd:' || cve_id FROM cve_nvd")
+        conn.execute("INSERT OR IGNORE INTO alerts_sent VALUES ('nvd:__baseline__')")
+        conn.commit()
+        print("NVD baseline set.")
+        return
+
+    rows = conn.execute("""SELECT cve_id, published, severity, score, description
+                           FROM cve_nvd
+                           WHERE 'nvd:' || cve_id NOT IN (SELECT item_id FROM alerts_sent)
+                           ORDER BY score DESC LIMIT 15""").fetchall()
+    sent = 0
+    for cve_id, published, severity, score, desc in rows:
+        in_kev = conn.execute("SELECT 1 FROM kev WHERE cve_id=?", (cve_id,)).fetchone()
+        # KEV-তে থাকলে সেখান থেকেই আলাদা alert যায়, আবার পাঠানোর দরকার নেই
+        if severity in ALERT_SEVERITIES and not in_kev:
+            res = classify("", desc)
+            category = res[1] if res else "Vulnerability"
+            msg = format_alert(
+                "CRITICAL" if severity == "CRITICAL" else "HIGH",
+                "New Vulnerability Detected",
+                [("CVE", cve_id), ("Severity", f"{severity} (CVSS {score})"),
+                 ("Category", category), ("Source", "NVD"),
+                 ("Details", desc[:250])],
+                f"https://nvd.nist.gov/vuln/detail/{cve_id}", published)
+            send(msg)
+            sent += 1
+        conn.execute("INSERT INTO alerts_sent VALUES (?)", ("nvd:" + cve_id,))
+        conn.commit()
+    print(f"{sent} NVD alerts sent")
 
 if __name__ == "__main__":
     arg = sys.argv[1] if len(sys.argv) > 1 else ""
@@ -149,3 +191,4 @@ if __name__ == "__main__":
         alert_new_kev()
         alert_priority_news()
         alert_new_cirt()
+        alert_new_nvd()
