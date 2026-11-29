@@ -1,6 +1,5 @@
 import re
 
-# (level, category, keywords)
 RULES = [
     ("CRITICAL", "Zero-Day", ["zero-day", "zero day", "0-day"]),
     ("CRITICAL", "Actively Exploited",
@@ -12,11 +11,23 @@ RULES = [
     ("HIGH", "Data Breach", ["data breach"]),
 ]
 
-def classify(title, summary=""):
-    """গুরুত্বপূর্ণ হলে (level, category) ফেরত দেয়, নাহলে None।"""
-    text = f"{title} {summary}".lower()
+
+def _match(text):
+    text = text.lower()
     for level, category, words in RULES:
         for w in words:
             if re.search(r"\b" + re.escape(w) + r"\b", text):
                 return level, category
+    return None
+
+
+def classify(title, summary=""):
+    """শিরোনামে মিললে পুরো গুরুত্ব। শুধু summary-তে মিললে CRITICAL কমে HIGH হয়,
+    আর HIGH-এর শব্দ summary-তে মিললে ধরা হয় না।"""
+    hit = _match(title)
+    if hit:
+        return hit
+    hit = _match(summary)
+    if hit and hit[0] == "CRITICAL":
+        return "HIGH", hit[1]
     return None

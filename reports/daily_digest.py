@@ -49,7 +49,16 @@ def build_digest():
         res = classify(title, summary)
         scored.append((weight.get(res[0], 0) if res else 0, nid, source, title, link, res))
     scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
-    top = scored[:10]
+    per_source = {}
+    top = []
+    for item in scored:
+        src = item[2]
+        if per_source.get(src, 0) >= 3:
+            continue
+        per_source[src] = per_source.get(src, 0) + 1
+        top.append(item)
+        if len(top) == 10:
+            break
 
     kev = conn.execute("""SELECT cve_id, vendor, product, ransomware_use FROM kev
                           WHERE date_added >= date('now','-1 day')
