@@ -1,6 +1,9 @@
 from datetime import datetime
 from apscheduler.schedulers.blocking import BlockingScheduler
 
+import sys, os
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "reports"))
+import daily_digest
 import collector
 import cve_monitor
 import telegram_bot
@@ -28,7 +31,8 @@ def job():
 
 
 if __name__ == "__main__":
-    sched = BlockingScheduler()
+    sched = BlockingScheduler(timezone="Asia/Dhaka")
     sched.add_job(job, "interval", minutes=30, next_run_time=datetime.now())
-    print("Scheduler চালু। বন্ধ করতে Ctrl + C চাপো।")
+    sched.add_job(daily_digest.run, "cron", hour=21, minute=0)
+    print("Scheduler চালু। প্রতি ৩০ মিনিটে চেক, রাত ৯টায় Digest। বন্ধ করতে Ctrl + C।")
     sched.start()
