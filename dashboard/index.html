@@ -5,166 +5,186 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cyber Intelligence Hub</title>
 <style>
-  :root { --bg:#0f1419; --card:#1a212b; --text:#e6edf3; --muted:#8b98a5;
-          --accent:#4aa3ff; --crit:#ff5c5c; --high:#ff9f43; --border:#2a3441; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text);
-         font-family: system-ui, "Segoe UI", sans-serif; }
-  header { padding:16px 24px; border-bottom:1px solid var(--border); }
-  h1 { margin:0; font-size:20px; }
-  main { max-width:1000px; margin:0 auto; padding:16px; }
-  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
-  .stat { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; }
-  .stat b { display:block; font-size:26px; }
-  .stat span { color:var(--muted); font-size:13px; }
-  nav { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
-  nav button { background:var(--card); color:var(--text); border:1px solid var(--border);
-               border-radius:8px; padding:8px 14px; cursor:pointer; font-size:14px; }
-  nav button.active { border-color:var(--accent); color:var(--accent); }
+  :root { --bg:#0a0e14; --panel:#0f151d; --text:#dfe7ef; --muted:#7d8b99; --line:#1d2733;
+          --cyan:#22e6d6; --red:#ff5c6c; --orange:#ffa733; --green:#2ee57a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); display:flex; min-height:100vh;
+         font-family:system-ui,"Segoe UI",sans-serif; }
+  .mono { font-family:Consolas,"Courier New",monospace; }
+  aside { width:220px; background:var(--panel); border-right:1px solid var(--line); padding:16px 12px; flex-shrink:0; }
+  .brand { font-weight:700; font-size:18px; color:var(--cyan); padding:6px 10px 18px; }
+  .brand small { display:block; color:var(--muted); font-size:11px; font-weight:400; }
+  aside button { display:block; width:100%; text-align:left; background:none; border:1px solid transparent;
+                 color:var(--muted); padding:10px 12px; border-radius:8px; margin-bottom:4px; cursor:pointer; font-size:14px; }
+  aside button:hover { color:var(--text); }
+  aside button.active { color:var(--cyan); border-color:var(--cyan); box-shadow:0 0 12px rgba(34,230,214,.25); }
+  main { flex:1; padding:22px 26px; min-width:0; }
+  h1 { margin:0; font-size:28px; color:var(--cyan); text-shadow:0 0 14px rgba(34,230,214,.4); }
+  .sub { color:var(--muted); margin:4px 0 20px; font-size:14px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:20px; }
+  .stat { background:var(--panel); border:1px solid; border-radius:12px; padding:16px; }
+  .stat b { display:block; font-size:32px; margin-top:6px; }
+  .stat span { font-size:13px; color:var(--muted); }
+  .cols { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:18px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:18px; }
+  .panel h2 { margin:0 0 12px; font-size:16px; }
+  .item { border:1px solid; border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+  .item .top { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+  .item a, .item .t { color:var(--text); text-decoration:none; font-weight:600; }
+  .item a:hover { text-decoration:underline; }
+  .lvl { font-size:11px; font-weight:700; white-space:nowrap; }
+  .meta { color:var(--muted); font-size:12px; margin-top:6px; }
+  .critical { border-color:rgba(255,92,108,.5); background:rgba(255,92,108,.06); } .critical .lvl { color:var(--red); }
+  .high { border-color:rgba(255,167,51,.5); background:rgba(255,167,51,.06); } .high .lvl { color:var(--orange); }
+  .info { border-color:rgba(34,230,214,.4); background:rgba(34,230,214,.05); } .info .lvl { color:var(--cyan); }
+  .action { display:block; padding:11px 12px; border:1px solid; border-radius:8px; margin-bottom:8px;
+            text-decoration:none; font-size:14px; }
+  .hrow { display:flex; justify-content:space-between; padding:7px 0; font-size:14px; color:var(--muted); }
+  .pill { font-size:12px; padding:2px 10px; border-radius:6px; background:rgba(46,229,122,.12); color:var(--green); }
+  .pill.warn { background:rgba(255,167,51,.12); color:var(--orange); }
+  .act { display:flex; gap:12px; font-size:13px; padding:7px 0; border-bottom:1px solid var(--line); }
+  .act time { color:var(--cyan); }
   .controls { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
-  input, select { background:var(--card); color:var(--text); border:1px solid var(--border);
-                  border-radius:8px; padding:8px 12px; font-size:14px; }
-  input { flex:1; min-width:180px; }
-  .row { background:var(--card); border:1px solid var(--border); border-radius:10px;
-         padding:12px 14px; margin-bottom:8px; }
-  .row a { color:var(--text); text-decoration:none; font-weight:600; }
-  .row a:hover { color:var(--accent); }
-  .meta { color:var(--muted); font-size:13px; margin-top:4px; }
-  .badge { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px;
-           border-radius:999px; margin-right:8px; color:#0f1419; }
-  .badge.critical { background:var(--crit); }
-  .badge.high { background:var(--high); }
-  .badge.other { background:var(--muted); }
-  .empty { color:var(--muted); padding:20px; text-align:center; }
+  input, select { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:14px; }
+  input { flex:1; min-width:160px; }
+  .empty { color:var(--muted); text-align:center; padding:20px; }
+  @media (max-width:900px) { .cols { grid-template-columns:1fr; } }
+  @media (max-width:700px) { body { flex-direction:column; } aside { width:100%; display:flex; flex-wrap:wrap; gap:4px; }
+    .brand { width:100%; padding-bottom:6px; } aside button { width:auto; margin:0; } }
 </style>
 </head>
 <body>
-<header><h1>🛡️ Cyber Intelligence Hub</h1></header>
+<aside>
+  <div class="brand mono">🛡 Cyber Hub<small>Intelligence Platform</small></div>
+  <nav id="nav"></nav>
+</aside>
 <main>
+  <h1 class="mono" id="title">Security Dashboard</h1>
+  <p class="sub" id="sub">সব সূত্র থেকে সংগ্রহ করা সাইবার নিরাপত্তার তথ্য</p>
   <section class="stats" id="stats"></section>
-  <nav id="tabs"></nav>
-  <section id="view"></section>
+  <div class="cols">
+    <section class="panel"><h2 class="mono" id="ptitle"></h2><div id="view"></div></section>
+    <div>
+      <section class="panel"><h2 class="mono">Quick Links</h2>
+        <a class="action" style="border-color:var(--cyan);color:var(--cyan)" href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer">CISA KEV Catalog</a>
+        <a class="action" style="border-color:var(--green);color:var(--green)" href="https://cirt.gov.bd/advisories" target="_blank" rel="noopener noreferrer">BGD e-GOV CIRT</a>
+        <a class="action" style="border-color:var(--orange);color:var(--orange)" href="/docs" target="_blank">API Docs (/docs)</a>
+      </section>
+      <section class="panel"><h2 class="mono">System Health</h2><div id="health"></div></section>
+      <section class="panel"><h2 class="mono">Recent Activity</h2><div id="recent"></div></section>
+    </div>
+  </div>
 </main>
-
 <script>
-const api = async (path) => (await fetch(path)).json();
+const api = async (p) => (await fetch(p)).json();
 const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "#";
-
 function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
-    if (k === "class") e.className = v;
-    else if (k === "href") e.href = safeUrl(v);
-    else e[k] = v;
+    if (k === "href") e.href = safeUrl(v); else if (k === "class") e.className = v; else e[k] = v;
   }
   kids.forEach((k) => e.append(k));
   return e;
 }
-
-function row({ title, link, meta, badge }) {
-  const r = el("div", { class: "row" });
-  if (badge) r.append(el("span", { class: "badge " + badge.cls, textContent: badge.text }));
-  r.append(link
-    ? el("a", { href: link, target: "_blank", rel: "noopener noreferrer", textContent: title })
-    : el("span", { textContent: title }));
-  r.append(el("div", { class: "meta", textContent: meta }));
-  return r;
+function ago(iso) {
+  if (!iso) return "";
+  const m = Math.floor((Date.now() - new Date(iso)) / 60000);
+  if (isNaN(m)) return "";
+  if (m < 60) return Math.max(m, 0) + " মিনিট আগে";
+  if (m < 1440) return Math.floor(m / 60) + " ঘণ্টা আগে";
+  return Math.floor(m / 1440) + " দিন আগে";
 }
-
-function show(box, rows) {
-  if (!rows.length) box.replaceChildren(el("div", { class: "empty", textContent: "কিছু পাওয়া যায়নি" }));
-  else box.replaceChildren(...rows);
+function item({ level, title, link, meta }) {
+  const cls = level === "CRITICAL" ? "critical" : level === "HIGH" ? "high" : "info";
+  const t = link ? el("a", { href: link, target: "_blank", rel: "noopener noreferrer", textContent: title })
+                 : el("span", { class: "t", textContent: title });
+  return el("div", { class: "item " + cls },
+    el("div", { class: "top" }, t, el("span", { class: "lvl mono", textContent: level || "INFO" })),
+    el("div", { class: "meta", textContent: meta }));
 }
-
-const levelBadge = (lvl) => lvl ? { text: lvl, cls: lvl.toLowerCase() } : null;
+function fill(box, nodes) {
+  box.replaceChildren(...(nodes.length ? nodes : [el("div", { class: "empty", textContent: "কিছু পাওয়া যায়নি" })]));
+}
 
 async function loadStats() {
   const s = await api("/api/stats");
-  const items = [["News", s.news], ["CISA KEV", s.kev],
-                 ["Critical CVE (NVD)", s.cve_critical], ["Bangladesh CIRT", s.cirt]];
-  document.getElementById("stats").replaceChildren(...items.map(([label, n]) =>
-    el("div", { class: "stat" }, el("b", { textContent: String(n) }), el("span", { textContent: label }))));
+  const cards = [["News সংগ্রহ", s.news, "--cyan"], ["CISA KEV", s.kev, "--orange"],
+                 ["Critical CVE (NVD)", s.cve_critical, "--red"], ["Bangladesh CIRT", s.cirt, "--green"]];
+  document.getElementById("stats").replaceChildren(...cards.map(([l, n, c]) => {
+    const d = el("div", { class: "stat" }, el("span", { textContent: l }), el("b", { class: "mono", textContent: String(n) }));
+    d.style.borderColor = `var(${c})`; d.style.boxShadow = `0 0 14px color-mix(in srgb, var(${c}) 25%, transparent)`;
+    d.querySelector("b").style.color = `var(${c})`;
+    return d;
+  }));
+}
+async function loadSide() {
+  const h = await api("/api/health");
+  const mins = h.last_check ? (Date.now() - new Date(h.last_check)) / 60000 : null;
+  const sched = mins === null ? ["অজানা", true] : mins < 45 ? ["Active", false] : [Math.floor(mins) + " মিনিট আগে", true];
+  const rows = [["Scheduler", sched], ["সর্বশেষ KEV", [h.latest_kev || "-", false]],
+                ["সর্বশেষ CIRT", [(h.latest_cirt || "-").slice(0, 10), false]], ["News source", [String(h.sources || 0), false]]];
+  document.getElementById("health").replaceChildren(...rows.map(([k, [v, warn]]) =>
+    el("div", { class: "hrow" }, el("span", { textContent: k }), el("span", { class: "pill" + (warn ? " warn" : ""), textContent: v }))));
+  const feed = await api("/api/feed?limit=6");
+  fill(document.getElementById("recent"), feed.map((f) => {
+    const t = f.ts ? new Date(f.ts).toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit" }) : "";
+    return el("div", { class: "act" }, el("time", { class: "mono", textContent: t }),
+      el("span", { textContent: f.title.slice(0, 70) }));
+  }));
 }
 
 const views = {
+  async dash(box) {
+    const feed = await api("/api/feed?limit=25");
+    fill(box, feed.map((f) => item({ level: f.level, title: f.title, link: f.link,
+      meta: `${ago(f.ts)} • ${f.source}${f.detail ? " • " + f.detail : ""}` })));
+  },
   async news(box) {
-    const sources = await api("/api/sources");
+    const srcs = await api("/api/sources");
     const input = el("input", { type: "search", placeholder: "news খুঁজুন..." });
-    const sel = el("select");
-    sel.append(el("option", { value: "", textContent: "সব source" }));
-    sources.forEach((s) => sel.append(el("option", { value: s, textContent: s })));
+    const sel = el("select", {}, el("option", { value: "", textContent: "সব source" }));
+    srcs.forEach((s) => sel.append(el("option", { value: s, textContent: s })));
     const list = el("div");
-    async function refresh() {
-      const url = `/api/news?q=${encodeURIComponent(input.value)}&source=${encodeURIComponent(sel.value)}&limit=60`;
-      const data = await api(url);
-      show(list, data.map((n) => row({
-        title: n.title, link: n.link, badge: levelBadge(n.level),
-        meta: `${n.source}${n.category ? " • " + n.category : ""} • ${n.published || ""}`,
-      })));
-    }
-    let timer;
-    input.oninput = () => { clearTimeout(timer); timer = setTimeout(refresh, 300); };
-    sel.onchange = refresh;
-    box.replaceChildren(el("div", { class: "controls" }, input, sel), list);
-    refresh();
+    const go = async () => {
+      const d = await api(`/api/news?q=${encodeURIComponent(input.value)}&source=${encodeURIComponent(sel.value)}&limit=60`);
+      fill(list, d.map((n) => item({ level: n.level, title: n.title, link: n.link,
+        meta: `${n.source}${n.category ? " • " + n.category : ""} • ${n.published || ""}` })));
+    };
+    let t; input.oninput = () => { clearTimeout(t); t = setTimeout(go, 300); }; sel.onchange = go;
+    box.replaceChildren(el("div", { class: "controls" }, input, sel), list); go();
   },
   async kev(box) {
-    const data = await api("/api/kev?limit=60");
-    show(box, data.map((k) => row({
-      title: `${k.cve_id} — ${k.vendor} ${k.product}`,
-      link: `https://nvd.nist.gov/vuln/detail/${k.cve_id}`,
-      badge: k.ransomware_use === "Known" ? { text: "RANSOMWARE", cls: "critical" } : { text: "KEV", cls: "high" },
-      meta: `${k.name} • যোগ হয়েছে: ${k.date_added}`,
-    })));
+    const d = await api("/api/kev?limit=60");
+    fill(box, d.map((k) => item({ level: k.ransomware_use === "Known" ? "CRITICAL" : "HIGH",
+      title: `${k.cve_id} — ${k.vendor} ${k.product}`, link: `https://nvd.nist.gov/vuln/detail/${k.cve_id}`,
+      meta: `${k.name} • যোগ হয়েছে: ${k.date_added}${k.ransomware_use === "Known" ? " • ransomware-এ ব্যবহৃত" : ""}` })));
   },
   async cve(box) {
-    const sel = el("select");
-    [["", "Critical + High"], ["CRITICAL", "শুধু Critical"], ["HIGH", "শুধু High"]]
-      .forEach(([v, t]) => sel.append(el("option", { value: v, textContent: t })));
-    const list = el("div");
-    async function refresh() {
-      const data = await api(`/api/cve?severity=${sel.value}&limit=60`);
-      const filtered = data.filter((c) => ["CRITICAL", "HIGH"].includes(c.severity));
-      show(list, filtered.map((c) => row({
-        title: c.cve_id, link: `https://nvd.nist.gov/vuln/detail/${c.cve_id}`,
-        badge: levelBadge(c.severity),
-        meta: `CVSS ${c.score} • ${(c.description || "").slice(0, 200)}`,
-      })));
-    }
-    sel.onchange = refresh;
-    box.replaceChildren(el("div", { class: "controls" }, sel), list);
-    refresh();
+    const d = (await api("/api/cve?limit=100")).filter((c) => ["CRITICAL", "HIGH"].includes(c.severity));
+    fill(box, d.map((c) => item({ level: c.severity, title: c.cve_id,
+      link: `https://nvd.nist.gov/vuln/detail/${c.cve_id}`,
+      meta: `CVSS ${c.score} • ${(c.description || "").slice(0, 180)}` })));
   },
   async bd(box) {
-    const data = await api("/api/cirt?limit=60");
-    show(box, data.map((c) => row({
-      title: c.title, link: c.url,
-      badge: { text: c.kind.toUpperCase(), cls: "high" },
-      meta: `BGD e-GOV CIRT • ${(c.published || "").slice(0, 10)}`,
-    })));
+    const d = await api("/api/cirt?limit=60");
+    fill(box, d.map((c) => item({ level: "HIGH", title: c.title, link: c.url,
+      meta: `${c.kind} • ${(c.published || "").slice(0, 10)}` })));
   },
 };
-
-const labels = { news: "📰 News", kev: "🛡️ CISA KEV", cve: "🔎 CVE", bd: "🇧🇩 Bangladesh" };
-const nav = document.getElementById("tabs");
-const view = document.getElementById("view");
-
+const tabs = { dash: "Live Threat Intelligence", news: "News", kev: "CISA KEV", cve: "Critical / High CVE", bd: "Bangladesh CIRT" };
+const nav = document.getElementById("nav");
 function select(name) {
-  [...nav.children].forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-  view.replaceChildren(el("div", { class: "empty", textContent: "লোড হচ্ছে..." }));
-  views[name](view);
+  [...nav.children].forEach((b) => b.classList.toggle("active", b.dataset.t === name));
+  document.getElementById("ptitle").textContent = tabs[name];
+  const box = document.getElementById("view");
+  box.replaceChildren(el("div", { class: "empty", textContent: "লোড হচ্ছে..." }));
+  views[name](box);
 }
-
-Object.entries(labels).forEach(([name, text]) => {
-  const b = el("button", { textContent: text });
-  b.dataset.tab = name;
-  b.onclick = () => select(name);
-  nav.append(b);
+Object.entries({ dash: "Dashboard", news: "News", kev: "CISA KEV", cve: "CVE", bd: "Bangladesh" }).forEach(([k, v]) => {
+  const b = el("button", { textContent: v }); b.dataset.t = k; b.onclick = () => select(k); nav.append(b);
 });
-
-loadStats();
-setInterval(loadStats, 60000);
-select("news");
+loadStats(); loadSide(); select("dash");
+setInterval(() => { loadStats(); loadSide(); }, 60000);
 </script>
 </body>
 </html>

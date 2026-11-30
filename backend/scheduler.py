@@ -10,6 +10,8 @@ import cve_monitor
 import cirt_monitor
 import nvd_monitor
 import telegram_bot
+import sqlite3
+from datetime import datetime, timezone
 
 
 def run_step(name, func):
@@ -31,6 +33,12 @@ def job():
     run_step("News alert", telegram_bot.alert_priority_news)
     run_step("CIRT alert", telegram_bot.alert_new_cirt)
     run_step("NVD alert", telegram_bot.alert_new_nvd)
+    c = sqlite3.connect("hub.db")
+    c.execute("CREATE TABLE IF NOT EXISTS digest_state (key TEXT PRIMARY KEY, value TEXT)")
+    c.execute("INSERT OR REPLACE INTO digest_state VALUES ('last_check', ?)",
+              (datetime.now(timezone.utc).isoformat(),))
+    c.commit()
+    c.close()
 
 
 if __name__ == "__main__":

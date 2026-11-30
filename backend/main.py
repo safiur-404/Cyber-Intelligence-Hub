@@ -3,6 +3,8 @@ import sys
 import sqlite3
 from fastapi import FastAPI, Query
 from fastapi.responses import FileResponse
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 sys.path.insert(0, os.path.dirname(__file__))
 from threat_filter import classify
@@ -97,3 +99,62 @@ def cve(severity: str = "", limit: int = Query(50, ge=1, le=200)):
 def cirt(limit: int = Query(50, ge=1, le=200)):
     return query("""SELECT url, kind, title, published FROM cirt
                     ORDER BY published DESC LIMIT ?""", (limit,))
+def to_dt(text):
+    """RSS, ISO বা শুধু তারিখ, যেকোনো ফরম্যাট থেকে UTC datetime বানায়।"""
+    if not text:
+        return None
+    try:
+        d = parsedate_to_datetime(text)
+    except Exception:
+        try:
+            d = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except Exception:
+            return None
+    if d.tzinfo:
+        d = d.astimezone(timezone.utc).replace(tzinfo=None)
+    return d
+
+
+@app.get("/api/feed")
+def feed(limit: int = Query(25, ge=1, le=100)):
+    items = []
+    for r in query("""SELECT source, title, link, published, summary FROM news
+                      WHERE source != 'Exploit-DB' ORDER BY id DESC LIMIT 300"""):
+        res = classify(r["title"], r["summary"] or "")
+        if res:
+            items.append({"level": res[0], "title": r["title"], "link": r["link"],
+                          "source": r["source"], "detail": res[1], "when": r["published"]})
+    for r in query("""SELECT cve_id, vendor, product, name, date_added FROM kev
+                      ORDER BY date_added DESC LIMIT 10"""):
+        items.append({"level": "CRITICAL", "title": f"{r['cve_id']} — {r['vendor']} {r['product']}",
+                      "link": f"https://nvd.nist.gov/vuln/detail/{r['cve_id']}",
+                      "source": "CISA KEV", "detail": r["name"], "when": r["date_added"]})
+    for r in query("""SELECT url, kind, title, published FROM cirt
+                      ORDER BY published DESC LIMIT 10"""):
+        items.append({"level": "HIGH", "title": r["title"], "link": r["url"],
+                      "source": "BGD e-GOV CIRT", "detail": r["kind"], "when": r["published"]})
+    for r in query("""SELECT cve_id, published, score, description FROM cve_nvd
+                      WHERE severity='CRITICAL' ORDER BY published DESC LIMIT 10"""):
+        items.append({"level": "CRITICAL", "title": r["cve_id"],
+                      "link": f"https://nvd.nist.gov/vuln/detail/{r['cve_id']}",
+                      "source": "NVD", "detail": f"CVSS {r['score']} • {(r['description'] or '')[:140]}",
+                      "when": r["published"]})
+    for it in items:
+        it["ts"] = to_dt(it.pop("when"))
+    items.sort(key=lambda x: x["ts"] or datetime.min, reverse=True)
+    for it in items:
+        it["ts"] = it["ts"].isoformat() + "Z" if it["ts"] else ""
+    return items[:limit]
+
+
+@app.get("/api/health")
+def health():
+    def one(sql):
+        rows = query(sql)
+        return list(rows[0].values())[0] if rows else None
+    return {
+        "last_check": one("SELECT value FROM digest_state WHERE key='last_check'"),
+        "latest_kev": one("SELECT MAX(date_added) FROM kev"),
+        "latest_cirt": one("SELECT MAX(published) FROM cirt"),
+        "sources": one("SELECT COUNT(DISTINCT source) FROM news"),
+    }
