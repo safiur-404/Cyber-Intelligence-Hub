@@ -139,6 +139,12 @@ def feed(limit: int = Query(25, ge=1, le=100)):
                       "link": f"https://nvd.nist.gov/vuln/detail/{r['cve_id']}",
                       "source": "NVD", "detail": f"CVSS {r['score']} • {(r['description'] or '')[:140]}",
                       "when": r["published"]})
+    for r in query("""SELECT ghsa_id, cve_id, summary, packages, url, published
+                      FROM ghsa WHERE severity='CRITICAL'
+                      ORDER BY published DESC LIMIT 10"""):
+        items.append({"level": "CRITICAL", "title": r["summary"] or r["ghsa_id"],
+                      "link": r["url"], "source": "GitHub Advisory",
+                      "detail": r["packages"], "when": r["published"]})
     for it in items:
         it["ts"] = to_dt(it.pop("when"))
     items.sort(key=lambda x: x["ts"] or datetime.min, reverse=True)
@@ -158,3 +164,23 @@ def health():
         "latest_cirt": one("SELECT MAX(published) FROM cirt"),
         "sources": one("SELECT COUNT(DISTINCT source) FROM news"),
     }
+
+
+@app.get("/api/ghsa")
+def ghsa(severity: str = "", limit: int = Query(50, ge=1, le=200)):
+    sql = """SELECT ghsa_id, cve_id, severity, summary, packages, url, published
+             FROM ghsa"""
+    params = []
+    if severity:
+        sql += " WHERE severity = ?"
+        params.append(severity.upper())
+    sql += " ORDER BY published DESC LIMIT ?"
+    params.append(limit)
+    return query(sql, params)
+
+
+@app.get("/api/projects")
+def projects(limit: int = Query(50, ge=1, le=200)):
+    return query("""SELECT repo, section, description, stars, url, sent_at
+                    FROM gh_projects ORDER BY sent_at DESC, stars DESC LIMIT ?""",
+                 (limit,))

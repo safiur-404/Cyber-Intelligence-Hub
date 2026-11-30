@@ -170,8 +170,19 @@ const views = {
     fill(box, d.map((c) => item({ level: "HIGH", title: c.title, link: c.url,
       meta: `${c.kind} • ${(c.published || "").slice(0, 10)}` })));
   },
+    async ghsa(box) {
+    const d = await api("/api/ghsa?limit=100");
+    fill(box, d.map((g) => item({ level: g.severity,
+      title: `${g.ghsa_id}${g.cve_id ? " • " + g.cve_id : ""}`, link: g.url,
+      meta: `${g.packages || "Unknown"} • ${(g.summary || "").slice(0, 160)}` })));
+  },
+  async projects(box) {
+    const d = await api("/api/projects?limit=60");
+    fill(box, d.map((p) => item({ level: "INFO", title: p.repo, link: p.url,
+      meta: `⭐${p.stars} • ${p.section} • ${p.description}` })));
+  },
 };
-const tabs = { dash: "Live Threat Intelligence", news: "News", kev: "CISA KEV", cve: "Critical / High CVE", bd: "Bangladesh CIRT" };
+const tabs = { dash: "Live Threat Intelligence", news: "News", kev: "CISA KEV", cve: "Critical / High CVE", bd: "Bangladesh CIRT", ghsa: "GitHub Security Advisories", projects: "Trending GitHub Projects" };
 const nav = document.getElementById("nav");
 function select(name) {
   [...nav.children].forEach((b) => b.classList.toggle("active", b.dataset.t === name));
@@ -180,7 +191,7 @@ function select(name) {
   box.replaceChildren(el("div", { class: "empty", textContent: "লোড হচ্ছে..." }));
   views[name](box);
 }
-Object.entries({ dash: "Dashboard", news: "News", kev: "CISA KEV", cve: "CVE", bd: "Bangladesh" }).forEach(([k, v]) => {
+Object.entries({ dash: "Dashboard", news: "News", kev: "CISA KEV", cve: "CVE", bd: "Bangladesh", ghsa: "Advisories", projects: "Projects" }).forEach(([k, v]) => {
   const b = el("button", { textContent: v }); b.dataset.t = k; b.onclick = () => select(k); nav.append(b);
 });
 loadStats(); loadSide(); select("dash");

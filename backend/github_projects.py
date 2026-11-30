@@ -37,6 +37,9 @@ def init_db():
     conn = sqlite3.connect("hub.db")
     conn.execute("CREATE TABLE IF NOT EXISTS gh_seen (repo TEXT PRIMARY KEY)")
     conn.execute("CREATE TABLE IF NOT EXISTS gh_releases (repo TEXT PRIMARY KEY, tag TEXT)")
+    conn.execute("""CREATE TABLE IF NOT EXISTS gh_projects (
+        repo TEXT PRIMARY KEY, section TEXT, description TEXT,
+        stars INTEGER, url TEXT, sent_at TEXT)""")
     conn.commit()
     return conn
 
@@ -65,7 +68,7 @@ def search(query, days):
 def build_report(conn):
     """আগে পাঠানো হয়নি এমন repository দিয়ে (অংশগুলো, repo নাম) বানায়।"""
     seen = {r[0] for r in conn.execute("SELECT repo FROM gh_seen")}
-    blocks, picked = [], []
+    blocks, picked, details = [], [], []
     for heading, query, days in SECTIONS:
         try:
             items = search(query, days)
@@ -80,13 +83,15 @@ def build_report(conn):
             seen.add(name)
             picked.append(name)
             desc = (repo.get("description") or "বিবরণ নেই")[:100]
+            details.append((name, heading, desc, repo["stargazers_count"],
+                            repo["html_url"], datetime.now(timezone.utc).isoformat()))
             lines.append(f"• {name} ⭐{repo['stargazers_count']}\n  {desc}\n  {repo['html_url']}")
             if len(lines) > PER_SECTION:
                 break
         if len(lines) > 1:
             blocks.append("\n".join(lines))
         time.sleep(20)  # search API-র সীমা: মিনিটে ১০টা request
-    return blocks, picked
+    return blocks, picked, details
 
 
 def messages(blocks):
@@ -105,7 +110,7 @@ def messages(blocks):
 
 def weekly_projects(preview=False):
     conn = init_db()
-    blocks, picked = build_report(conn)
+    blocks, picked, details = build_report(conn)
     if not blocks:
         print("GitHub projects: নতুন কিছু পাওয়া যায়নি")
         return
@@ -114,6 +119,8 @@ def weekly_projects(preview=False):
     if not preview:  # পাঠানো সফল হলে তবেই মনে রাখবে
         conn.executemany("INSERT OR IGNORE INTO gh_seen VALUES (?)",
                          [(n,) for n in picked])
+        conn.executemany("INSERT OR REPLACE INTO gh_projects VALUES (?,?,?,?,?,?)",
+                        details)
         conn.commit()
         print(f"GitHub projects: {len(picked)}টি পাঠানো হয়েছে")
 
