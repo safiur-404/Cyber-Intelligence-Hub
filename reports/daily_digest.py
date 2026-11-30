@@ -74,6 +74,18 @@ def build_digest():
         out.append(f"   {source} — {link}")
     if not top:
         out.append("আজ নতুন কোনো article আসেনি।")
+    try:
+        cves = conn.execute("""SELECT cve_id, severity, score FROM cve_nvd
+                               WHERE published >= date('now','-1 day')
+                               AND severity IN ('CRITICAL','HIGH')
+                               ORDER BY score DESC LIMIT 10""").fetchall()
+    except sqlite3.OperationalError:
+        cves = []
+    out.append("")
+    out.append("ℹ️ GitHub projects পরের ধাপে যোগ হবে।")
+    out.append(f"🔎 গত ২৪ ঘণ্টার Critical/High CVE (NVD): {len(cves)}টি দেখানো হচ্ছে")
+    for cve_id, sev, score in cves:
+        out.append(f"• {cve_id} — {sev} (CVSS {score})")
 
     out.append("")
     out.append(f"🛡️ গত ২৪ ঘণ্টায় CISA KEV-তে যোগ হয়েছে: {len(kev)}টি")
