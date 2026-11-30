@@ -13,7 +13,7 @@ HEADERS = {"Accept": "application/vnd.github+json",
 
 # (শিরোনাম, search শর্ত, কত দিনের মধ্যে তৈরি) — ইচ্ছেমতো বদলাও
 SECTIONS = [
-    ("🔐 Security (গত ৭ দিন)", "topic:security", 7),
+    ("🔐 Cyber Security (গত ১৪ দিন)", "topic:cybersecurity", 14),
     ("🎯 Red Team (গত ৩০ দিন)", "topic:red-team", 30),
     ("🤖 AI (গত ৩০ দিন)", "topic:ai", 30),
     ("🧠 Machine Learning (গত ৩০ দিন)", "topic:machine-learning", 30),
@@ -85,7 +85,7 @@ def build_report(conn):
                 break
         if len(lines) > 1:
             blocks.append("\n".join(lines))
-        time.sleep(10)  # search API-র সীমা: মিনিটে ১০টা request
+        time.sleep(20)  # search API-র সীমা: মিনিটে ১০টা request
     return blocks, picked
 
 
