@@ -42,9 +42,17 @@ def init_db():
 
 
 def get(path, params=None):
-    r = requests.get(API + path, params=params, headers=HEADERS, timeout=30)
-    r.raise_for_status()
-    return r.json()
+    for attempt in range(2):
+        r = requests.get(API + path, params=params, headers=HEADERS, timeout=30)
+        if (r.status_code in (403, 429) and attempt == 0
+                and "rate limit" in r.text.lower()):
+            reset = int(r.headers.get("X-RateLimit-Reset", 0))
+            wait = max(5, min(reset - int(time.time()) + 2, 70))
+            print(f"Rate limit: {wait} সেকেন্ড অপেক্ষা করে আবার চেষ্টা...")
+            time.sleep(wait)
+            continue
+        r.raise_for_status()
+        return r.json()
 
 
 def search(query, days):
@@ -77,7 +85,7 @@ def build_report(conn):
                 break
         if len(lines) > 1:
             blocks.append("\n".join(lines))
-        time.sleep(7)  # search API-র সীমা: মিনিটে ১০টা request
+        time.sleep(10)  # search API-র সীমা: মিনিটে ১০টা request
     return blocks, picked
 
 
