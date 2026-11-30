@@ -10,6 +10,7 @@ import cve_monitor
 import cirt_monitor
 import nvd_monitor
 import github_monitor
+import github_projects
 import telegram_bot
 import sqlite3
 from datetime import datetime, timezone
@@ -48,5 +49,10 @@ if __name__ == "__main__":
     sched = BlockingScheduler(timezone="Asia/Dhaka")
     sched.add_job(job, "interval", minutes=30, next_run_time=datetime.now())
     sched.add_job(daily_digest.run, "cron", hour=21, minute=0)
+    # দিনে একবার tool release, শুক্রবার রাত ৮টায় project তালিকা
+    sched.add_job(github_projects.check_releases, "interval", hours=24,
+                  next_run_time=datetime.now())
+    sched.add_job(github_projects.weekly_projects, "cron", day_of_week="fri",
+                  hour=20, minute=0, misfire_grace_time=3600)
     print("Scheduler চালু। প্রতি ৩০ মিনিটে চেক, রাত ৯টায় Digest। বন্ধ করতে Ctrl + C।")
     sched.start()
