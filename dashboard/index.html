@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyber Intelligence Hub</title>
+<style>
+  :root { --bg:#0f1419; --card:#1a212b; --text:#e6edf3; --muted:#8b98a5;
+          --accent:#4aa3ff; --crit:#ff5c5c; --high:#ff9f43; --border:#2a3441; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font-family: system-ui, "Segoe UI", sans-serif; }
+  header { padding:16px 24px; border-bottom:1px solid var(--border); }
+  h1 { margin:0; font-size:20px; }
+  main { max-width:1000px; margin:0 auto; padding:16px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+  .stat { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; }
+  .stat b { display:block; font-size:26px; }
+  .stat span { color:var(--muted); font-size:13px; }
+  nav { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  nav button { background:var(--card); color:var(--text); border:1px solid var(--border);
+               border-radius:8px; padding:8px 14px; cursor:pointer; font-size:14px; }
+  nav button.active { border-color:var(--accent); color:var(--accent); }
+  .controls { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  input, select { background:var(--card); color:var(--text); border:1px solid var(--border);
+                  border-radius:8px; padding:8px 12px; font-size:14px; }
+  input { flex:1; min-width:180px; }
+  .row { background:var(--card); border:1px solid var(--border); border-radius:10px;
+         padding:12px 14px; margin-bottom:8px; }
+  .row a { color:var(--text); text-decoration:none; font-weight:600; }
+  .row a:hover { color:var(--accent); }
+  .meta { color:var(--muted); font-size:13px; margin-top:4px; }
+  .badge { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px;
+           border-radius:999px; margin-right:8px; color:#0f1419; }
+  .badge.critical { background:var(--crit); }
+  .badge.high { background:var(--high); }
+  .badge.other { background:var(--muted); }
+  .empty { color:var(--muted); padding:20px; text-align:center; }
+</style>
+</head>
+<body>
+<header><h1>🛡️ Cyber Intelligence Hub</h1></header>
+<main>
+  <section class="stats" id="stats"></section>
+  <nav id="tabs"></nav>
+  <section id="view"></section>
+</main>
+
+<script>
+const api = async (path) => (await fetch(path)).json();
+const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "#";
+
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k === "href") e.href = safeUrl(v);
+    else e[k] = v;
+  }
+  kids.forEach((k) => e.append(k));
+  return e;
+}
+
+function row({ title, link, meta, badge }) {
+  const r = el("div", { class: "row" });
+  if (badge) r.append(el("span", { class: "badge " + badge.cls, textContent: badge.text }));
+  r.append(link
+    ? el("a", { href: link, target: "_blank", rel: "noopener noreferrer", textContent: title })
+    : el("span", { textContent: title }));
+  r.append(el("div", { class: "meta", textContent: meta }));
+  return r;
+}
+
+function show(box, rows) {
+  if (!rows.length) box.replaceChildren(el("div", { class: "empty", textContent: "কিছু পাওয়া যায়নি" }));
+  else box.replaceChildren(...rows);
+}
+
+const levelBadge = (lvl) => lvl ? { text: lvl, cls: lvl.toLowerCase() } : null;
+
+async function loadStats() {
+  const s = await api("/api/stats");
+  const items = [["News", s.news], ["CISA KEV", s.kev],
+                 ["Critical CVE (NVD)", s.cve_critical], ["Bangladesh CIRT", s.cirt]];
+  document.getElementById("stats").replaceChildren(...items.map(([label, n]) =>
+    el("div", { class: "stat" }, el("b", { textContent: String(n) }), el("span", { textContent: label }))));
+}
+
+const views = {
+  async news(box) {
+    const sources = await api("/api/sources");
+    const input = el("input", { type: "search", placeholder: "news খুঁজুন..." });
+    const sel = el("select");
+    sel.append(el("option", { value: "", textContent: "সব source" }));
+    sources.forEach((s) => sel.append(el("option", { value: s, textContent: s })));
+    const list = el("div");
+    async function refresh() {
+      const url = `/api/news?q=${encodeURIComponent(input.value)}&source=${encodeURIComponent(sel.value)}&limit=60`;
+      const data = await api(url);
+      show(list, data.map((n) => row({
+        title: n.title, link: n.link, badge: levelBadge(n.level),
+        meta: `${n.source}${n.category ? " • " + n.category : ""} • ${n.published || ""}`,
+      })));
+    }
+    let timer;
+    input.oninput = () => { clearTimeout(timer); timer = setTimeout(refresh, 300); };
+    sel.onchange = refresh;
+    box.replaceChildren(el("div", { class: "controls" }, input, sel), list);
+    refresh();
+  },
+  async kev(box) {
+    const data = await api("/api/kev?limit=60");
+    show(box, data.map((k) => row({
+      title: `${k.cve_id} — ${k.vendor} ${k.product}`,
+      link: `https://nvd.nist.gov/vuln/detail/${k.cve_id}`,
+      badge: k.ransomware_use === "Known" ? { text: "RANSOMWARE", cls: "critical" } : { text: "KEV", cls: "high" },
+      meta: `${k.name} • যোগ হয়েছে: ${k.date_added}`,
+    })));
+  },
+  async cve(box) {
+    const sel = el("select");
+    [["", "Critical + High"], ["CRITICAL", "শুধু Critical"], ["HIGH", "শুধু High"]]
+      .forEach(([v, t]) => sel.append(el("option", { value: v, textContent: t })));
+    const list = el("div");
+    async function refresh() {
+      const data = await api(`/api/cve?severity=${sel.value}&limit=60`);
+      const filtered = data.filter((c) => ["CRITICAL", "HIGH"].includes(c.severity));
+      show(list, filtered.map((c) => row({
+        title: c.cve_id, link: `https://nvd.nist.gov/vuln/detail/${c.cve_id}`,
+        badge: levelBadge(c.severity),
+        meta: `CVSS ${c.score} • ${(c.description || "").slice(0, 200)}`,
+      })));
+    }
+    sel.onchange = refresh;
+    box.replaceChildren(el("div", { class: "controls" }, sel), list);
+    refresh();
+  },
+  async bd(box) {
+    const data = await api("/api/cirt?limit=60");
+    show(box, data.map((c) => row({
+      title: c.title, link: c.url,
+      badge: { text: c.kind.toUpperCase(), cls: "high" },
+      meta: `BGD e-GOV CIRT • ${(c.published || "").slice(0, 10)}`,
+    })));
+  },
+};
+
+const labels = { news: "📰 News", kev: "🛡️ CISA KEV", cve: "🔎 CVE", bd: "🇧🇩 Bangladesh" };
+const nav = document.getElementById("tabs");
+const view = document.getElementById("view");
+
+function select(name) {
+  [...nav.children].forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  view.replaceChildren(el("div", { class: "empty", textContent: "লোড হচ্ছে..." }));
+  views[name](view);
+}
+
+Object.entries(labels).forEach(([name, text]) => {
+  const b = el("button", { textContent: text });
+  b.dataset.tab = name;
+  b.onclick = () => select(name);
+  nav.append(b);
+});
+
+loadStats();
+setInterval(loadStats, 60000);
+select("news");
+</script>
+</body>
+</html>
