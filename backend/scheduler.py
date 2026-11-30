@@ -9,6 +9,7 @@ import collector
 import cve_monitor
 import cirt_monitor
 import nvd_monitor
+import github_monitor
 import telegram_bot
 import sqlite3
 from datetime import datetime, timezone
@@ -28,11 +29,13 @@ def job():
     run_step("KEV", cve_monitor.collect_kev)
     run_step("CIRT", cirt_monitor.collect_cirt)
     run_step("NVD", nvd_monitor.collect_nvd)
+    run_step("GitHub", github_monitor.collect_ghsa)
     # ২. তারপর alert
     run_step("KEV alert", telegram_bot.alert_new_kev)
     run_step("News alert", telegram_bot.alert_priority_news)
     run_step("CIRT alert", telegram_bot.alert_new_cirt)
     run_step("NVD alert", telegram_bot.alert_new_nvd)
+    run_step("GitHub alert", github_monitor.alert_new_ghsa)
     c = sqlite3.connect("hub.db")
     c.execute("CREATE TABLE IF NOT EXISTS digest_state (key TEXT PRIMARY KEY, value TEXT)")
     c.execute("INSERT OR REPLACE INTO digest_state VALUES ('last_check', ?)",

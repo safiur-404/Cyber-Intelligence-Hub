@@ -8,6 +8,7 @@ vulnerability data, sends Telegram alerts and shows everything on a web dashboar
 - CISA Known Exploited Vulnerabilities (KEV) monitoring
 - Critical/High CVE monitoring through the NVD API
 - Bangladesh CIRT advisory and alert monitoring
+- GitHub Security Advisories (Critical/High) monitoring
 - Keyword-based threat classification
 - Instant Telegram alerts and a daily digest (9 PM, Asia/Dhaka)
 - FastAPI backend with a dark-theme dashboard

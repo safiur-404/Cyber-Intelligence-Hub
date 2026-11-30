@@ -81,8 +81,18 @@ def build_digest():
                                ORDER BY score DESC LIMIT 10""").fetchall()
     except sqlite3.OperationalError:
         cves = []
+    try:
+        ghsa = conn.execute("""SELECT severity, summary, url FROM ghsa
+                               WHERE published >= date('now','-1 day')
+                               ORDER BY severity, published DESC LIMIT 5""").fetchall()
+    except sqlite3.OperationalError:
+        ghsa = []
     out.append("")
-    out.append("ℹ️ GitHub projects পরের ধাপে যোগ হবে।")
+    out.append(f"🐙 GitHub Security Advisories (গত ২৪ ঘণ্টা): {len(ghsa)}টি দেখানো হচ্ছে")
+    for severity, summary, url in ghsa:
+        out.append(f"• [{severity}] {summary}")
+        out.append(f"  {url}")
+    out.append("")
     out.append(f"🔎 গত ২৪ ঘণ্টার Critical/High CVE (NVD): {len(cves)}টি দেখানো হচ্ছে")
     for cve_id, sev, score in cves:
         out.append(f"• {cve_id} — {sev} (CVSS {score})")
@@ -104,9 +114,6 @@ def build_digest():
     for kind, published, title, url in bd:
         out.append(f"• [{kind}] {title}")
         out.append(f"  {published[:10]} — {url}")
-
-    out.append("")
-    out.append("ℹ️ GitHub projects ও NVD CVE তালিকা পরের ধাপে যোগ হবে।")
 
     # সফলভাবে পাঠানোর পরেই state বদলাবে, তাই পাঠাতে ব্যর্থ হলে news হারাবে না
     return conn, "\n".join(out), (max(r[0] for r in rows) if rows else last_id)
