@@ -12,6 +12,7 @@ vulnerability data, sends Telegram alerts and shows everything on a web dashboar
 - Keyword-based threat classification
 - Instant Telegram alerts and a daily digest (9 PM, Asia/Dhaka)
 - FastAPI backend with a dark-theme dashboard
+- Weekly trending GitHub security projects and tool release alerts
 
 ## Tech Stack
 Python, FastAPI, SQLite, APScheduler, BeautifulSoup, Telegram Bot API
