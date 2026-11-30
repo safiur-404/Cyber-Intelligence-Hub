@@ -43,34 +43,38 @@ def collect_nvd(days=2):
     fmt = "%Y-%m-%dT%H:%M:%S.000"
     headers = {"apiKey": API_KEY} if API_KEY else {}
 
-    new_count = 0
-    for sev in SEVERITIES:
-        params = {
-            "pubStartDate": start.strftime(fmt),
-            "pubEndDate": end.strftime(fmt),
-            "cvssV3Severity": sev,
-        }
-        try:
-            r = requests.get(NVD_URL, params=params, headers=headers, timeout=60)
-            r.raise_for_status()
-            vulns = r.json().get("vulnerabilities", [])
-        except Exception as e:
-            print(f"NVD {sev} error:", e)
-            continue
+    params = {
+        "pubStartDate": start.strftime(fmt),
+        "pubEndDate": end.strftime(fmt),
+        "resultsPerPage": 2000,
+    }
+    try:
+        r = requests.get(NVD_URL, params=params, headers=headers, timeout=60)
+        r.raise_for_status()
+        vulns = r.json().get("vulnerabilities", [])
+    except Exception as e:
+        print("NVD error:", e)
+        return
 
-        for v in vulns:
-            cve = v["cve"]
-            severity, score = best_metric(cve)
-            try:
-                conn.execute("INSERT INTO cve_nvd VALUES (?,?,?,?,?)",
-                             (cve["id"], cve.get("published", ""),
-                              severity or sev, score, english_description(cve)))
-                new_count += 1
-            except sqlite3.IntegrityError:
-                pass
-        conn.commit()
-        time.sleep(7)  # NVD-র rate limit মেনে চলার জন্য
-    print(f"{new_count} new NVD CVEs saved")
+    new_count, unscored = 0, 0
+    for v in vulns:
+        cve = v["cve"]
+        severity, score = best_metric(cve)
+        if severity is None:
+            unscored += 1  # স্কোর এখনো বসেনি
+            continue
+        if severity.upper() not in SEVERITIES:
+            continue
+        try:
+            conn.execute("INSERT INTO cve_nvd VALUES (?,?,?,?,?)",
+                         (cve["id"], cve.get("published", ""),
+                          severity.upper(), score, english_description(cve)))
+            new_count += 1
+        except sqlite3.IntegrityError:
+            pass
+    conn.commit()
+    print(f"NVD: মোট {len(vulns)}টি CVE, স্কোরহীন {unscored}টি, "
+          f"{new_count}টি নতুন Critical/High সেভ হয়েছে")
 
 
 if __name__ == "__main__":
