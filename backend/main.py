@@ -185,3 +185,28 @@ def projects(limit: int = Query(50, ge=1, le=200)):
     return query("""SELECT repo, section, description, stars, url, sent_at
                     FROM gh_projects ORDER BY sent_at DESC, stars DESC LIMIT ?""",
                  (limit,))
+
+@app.get("/api/trends")
+def trends(days: int = Query(30, ge=7, le=90)):
+    """Daily counts for the dashboard chart (oldest day first)."""
+    from datetime import date, timedelta
+    labels = [(date.today() - timedelta(days=i)).isoformat()
+              for i in range(days - 1, -1, -1)]
+
+    def per_day(sql):
+        got = {r["d"]: r["n"] for r in query(sql, (labels[0],))}
+        return [got.get(d, 0) for d in labels]
+
+    return {
+        "labels": labels,
+        "series": {
+            "nvd_critical": per_day("""SELECT substr(published,1,10) AS d, COUNT(*) AS n
+                FROM cve_nvd WHERE severity='CRITICAL' AND substr(published,1,10) >= ?
+                GROUP BY d"""),
+            "kev": per_day("""SELECT date_added AS d, COUNT(*) AS n FROM kev
+                WHERE date_added >= ? GROUP BY d"""),
+            "ghsa_critical": per_day("""SELECT substr(published,1,10) AS d, COUNT(*) AS n
+                FROM ghsa WHERE severity='CRITICAL' AND substr(published,1,10) >= ?
+                GROUP BY d"""),
+        },
+    }
