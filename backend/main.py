@@ -44,6 +44,7 @@ def stats():
         "kev": count("SELECT COUNT(*) FROM kev"),
         "cve_critical": count("SELECT COUNT(*) FROM cve_nvd WHERE severity='CRITICAL'"),
         "cirt": count("SELECT COUNT(*) FROM cirt"),
+        "ghsa_critical": count("SELECT COUNT(*) FROM ghsa WHERE severity='CRITICAL'"),
     }
 
 

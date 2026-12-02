@@ -3,6 +3,10 @@
 A personal threat intelligence hub that collects cyber security news and
 vulnerability data, sends Telegram alerts and shows everything on a web dashboard.
 
+
+Tabs: live threat feed, news, CISA KEV, NVD CVEs, Bangladesh CIRT,
+GitHub Security Advisories and trending GitHub projects.
+
 ## Features
 - RSS news collection from security blogs and research teams
 - CISA Known Exploited Vulnerabilities (KEV) monitoring
@@ -13,6 +17,7 @@ vulnerability data, sends Telegram alerts and shows everything on a web dashboar
 - Instant Telegram alerts and a daily digest (9 PM, Asia/Dhaka)
 - FastAPI backend with a dark-theme dashboard
 - Weekly trending GitHub security projects and tool release alerts
+- Dashboard tabs for GitHub advisories and trending projects
 
 ## Tech Stack
 Python, FastAPI, SQLite, APScheduler, BeautifulSoup, Telegram Bot API

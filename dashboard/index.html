@@ -6,7 +6,7 @@
 <title>Cyber Intelligence Hub</title>
 <style>
   :root { --bg:#0a0e14; --panel:#0f151d; --text:#dfe7ef; --muted:#7d8b99; --line:#1d2733;
-          --cyan:#22e6d6; --red:#ff5c6c; --orange:#ffa733; --green:#2ee57a; }
+          --cyan:#22e6d6; --red:#ff5c6c; --orange:#ffa733; --green:#2ee57a;  --purple:#b388ff; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); display:flex; min-height:100vh;
          font-family:system-ui,"Segoe UI",sans-serif; }
@@ -109,7 +109,7 @@ function fill(box, nodes) {
 async function loadStats() {
   const s = await api("/api/stats");
   const cards = [["News সংগ্রহ", s.news, "--cyan"], ["CISA KEV", s.kev, "--orange"],
-                 ["Critical CVE (NVD)", s.cve_critical, "--red"], ["Bangladesh CIRT", s.cirt, "--green"]];
+                 ["Critical CVE (NVD)", s.cve_critical, "--red"], ["Bangladesh CIRT", s.cirt, "--green"], ["GitHub Critical", s.ghsa_critical, "--purple"]];
   document.getElementById("stats").replaceChildren(...cards.map(([l, n, c]) => {
     const d = el("div", { class: "stat" }, el("span", { textContent: l }), el("b", { class: "mono", textContent: String(n) }));
     d.style.borderColor = `var(${c})`; d.style.boxShadow = `0 0 14px color-mix(in srgb, var(${c}) 25%, transparent)`;
