@@ -27,6 +27,8 @@ on Bangladesh (BGD e-GOV CIRT) alongside global sources.
   baseline step prevents an alert flood when a new source is added.
 - **Dashboard:** live feed, 30-day trend chart, per-source tabs and system
   health. Responsive layout for desktop and phone.
+- **Dashboard login:** hashed password, session cookie and lockout after
+  repeated failed attempts.
 - **Operations:** rotating log files, daily database backup (last 7 kept) and
   30-day retention cleanup.
 
@@ -56,6 +58,7 @@ on their own schedules.
 backend/
   scheduler.py        job scheduling (entry point for automation)
   main.py             FastAPI app and JSON API
+  auth.py             dashboard login
   collector.py        RSS news collection
   cve_monitor.py      CISA KEV
   nvd_monitor.py      NVD Critical/High CVEs
@@ -65,8 +68,11 @@ backend/
   threat_filter.py    severity classification rules
   telegram_bot.py     alert formatting and delivery
   backup.py, cleanup.py, log_setup.py
-reports/daily_digest.py
+reports/
+  daily_digest.py, weekly_summary.py
 dashboard/index.html  single-page dashboard (no build step)
+tests/                unit tests (pytest)
+.github/workflows/    CI
 ```
 
 ## Setup
@@ -105,8 +111,9 @@ items published afterwards are sent. Interactive API docs are at `/docs`.
 ## Security notes
 
 - `.env` is git-ignored. Never commit tokens or API keys.
-- The dashboard has **no authentication**. Run it on `127.0.0.1` only. Add
-  authentication and HTTPS before exposing it to a network.
+- The dashboard requires a login (hashed password, session cookie, lockout
+  after repeated failures). Keep it on `127.0.0.1` unless you put HTTPS in
+  front of it.
 - Keyword classification is a heuristic and can produce false positives and
   misses. Alerts are marked "Verification required"; always check the source.
 
@@ -120,10 +127,10 @@ items published afterwards are sent. Interactive API docs are at `/docs`.
 ## Roadmap
 
 - [x] Weekly threat summary
+- [x] Dashboard authentication
+- [x] Unit tests for the filter and parsers
 - [ ] Email digest
-- [ ] Dashboard authentication
 - [ ] Deployment on a VPS (systemd service, HTTPS)
-- [ ] Unit tests for the filter and parsers
 
 ## Disclaimer
 
