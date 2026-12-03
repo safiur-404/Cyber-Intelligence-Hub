@@ -21,6 +21,8 @@ on Bangladesh (BGD e-GOV CIRT) alongside global sources.
   CIRT advisories and GitHub advisories.
 - **Daily digest** at 9 PM (Asia/Dhaka) and a **weekly list** of trending GitHub
   security projects, plus release alerts for selected tools.
+- **Weekly Threat Summary** every Sunday 9 AM: last 7 days compared with the
+  week before (KEV, Critical CVEs, GitHub advisories, priority news, CIRT).
 - **Duplicate-safe:** every alert is recorded, so nothing is sent twice. A
   baseline step prevents an alert flood when a new source is added.
 - **Dashboard:** live feed, 30-day trend chart, per-source tabs and system
@@ -117,7 +119,8 @@ items published afterwards are sent. Interactive API docs are at `/docs`.
 
 ## Roadmap
 
-- [ ] Weekly threat summary and email digest
+- [x] Weekly threat summary
+- [ ] Email digest
 - [ ] Dashboard authentication
 - [ ] Deployment on a VPS (systemd service, HTTPS)
 - [ ] Unit tests for the filter and parsers

@@ -5,6 +5,7 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "reports"))
 import daily_digest
+import weekly_summary
 import collector
 import cve_monitor
 import cirt_monitor
@@ -58,6 +59,9 @@ if __name__ == "__main__":
                   next_run_time=datetime.now())
     sched.add_job(github_projects.weekly_projects, "cron", day_of_week="fri",
                   hour=20, minute=0, misfire_grace_time=3600)
+    # Weekly Threat Summary: Sunday 9 AM (Bangladesh work week starts Sunday)
+    sched.add_job(weekly_summary.run, "cron", day_of_week="sun", hour=9, minute=0,
+                  misfire_grace_time=6 * 3600, coalesce=True)
     sched.add_job(backup.run, "cron", hour=3, minute=0)  # before cleanup
     sched.add_job(cleanup.run, "cron", hour=3, minute=30)
     print("Scheduler is running. Checks every 30 minutes; digest at 9 PM. Press Ctrl + C to stop.")

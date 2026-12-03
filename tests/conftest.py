@@ -1,4 +1,6 @@
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+for folder in ("backend", "reports"):
+    sys.path.insert(0, os.path.join(ROOT, folder))
