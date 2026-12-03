@@ -1,4 +1,5 @@
 # Cyber Intelligence Hub
+![Tests](https://github.com/safiur-404/cyber-intelligence-hub/actions/workflows/tests.yml/badge.svg)
 
 A self-hosted threat intelligence platform that collects cybersecurity news and
 vulnerability data from public sources, classifies what matters, sends instant
