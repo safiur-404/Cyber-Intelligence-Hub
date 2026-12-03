@@ -36,14 +36,14 @@ def scrape_section(kind, path):
     for a in soup.find_all("a", href=True):
         href = urljoin(BASE, a["href"])
         parsed = urlparse(href)
-        # শুধু /advisories/<নাম> ধরনের লিংক; পেজ নম্বর (?page=) বা মূল পেজ নয়
+        # Only links of the format /advisories/<name>; not page numbers (?page=) or the main page
         if not parsed.path.startswith(path + "/") or parsed.query:
             continue
         title = a.get_text(" ", strip=True)
         if not title or title.lower() == "read details" or href in seen:
             continue
 
-        # এই লিংকটা যে card-এর ভেতরে, সেটা খুঁজে বের করো (তারিখ যেখানে আছে)
+        # Find the card that contains this link (the one where the date is located).
         node = a
         for _ in range(6):
             node = node.parent
@@ -54,7 +54,7 @@ def scrape_section(kind, path):
         text = node.get_text(" ", strip=True)
         dates = DATE_RE.findall(text)
         if len(dates) != 1:
-            continue  # একাধিক তারিখ মানে container অনেক বড়, এটা ঠিক card নয়
+            continue  # Multiple dates mean the container is quite large; it’s not really a 'card'.
 
         summary = text.replace(title, "").replace(dates[0], "")
         summary = summary.replace("Read Details", "").strip()
@@ -73,7 +73,7 @@ def collect_cirt():
             print(f"CIRT {kind} error:", e)
             continue
         if not items:
-            print(f"সতর্কতা: CIRT {kind} পেজ থেকে কিছু পাওয়া যায়নি (পেজের গঠন বদলে থাকতে পারে)")
+            print(f"Warning: CIRT {kind} Nothing found on the page (the page structure may have changed)")
         for item in items:
             try:
                 conn.execute("INSERT INTO cirt VALUES (?,?,?,?,?)", item)

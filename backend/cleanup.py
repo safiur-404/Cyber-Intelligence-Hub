@@ -1,6 +1,6 @@
-"""প্রতিটা item যেদিন database-এ যোগ হয়, তার ৩০ দিন পরে মুছে ফেলে।
-যোগ হওয়ার তারিখ আলাদা first_seen table-এ রাখে, তাই কোনো collector বদলাতে হয় না।
-KEV ও alert-এর হিসাব (alerts_sent, gh_seen, gh_releases) ইচ্ছে করেই মোছা হয় না।"""
+"""Each item is deleted 30 days after the date it was added to the database.
+The date of addition is stored in a separate `first_seen` table, so no changes to any collectors are required.
+Data related to KEV and alerts (i.e., `alerts_sent`, `gh_seen`, and `gh_releases`) is intentionally not deleted."""
 import os
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hub.db")
 DAYS = 30
 
-# (table, প্রতিটা row চেনার column)
+# (A column in a table to identify each row)
 TABLES = [
     ("news", "id"),
     ("cve_nvd", "cve_id"),
@@ -28,7 +28,7 @@ def run():
 
     for tbl, col in TABLES:
         try:
-            # নতুন row-গুলোর "প্রথম দেখার" সময় আজকের সময় ধরা হয়
+            # The "first seen" time for new rows is set to the current time.
             conn.execute(
                 f"INSERT OR IGNORE INTO first_seen "
                 f"SELECT ?, CAST({col} AS TEXT), ? FROM {tbl}",
@@ -39,23 +39,23 @@ def run():
                 (tbl, cutoff))
             conn.execute("DELETE FROM first_seen WHERE tbl=? AND seen_at<?",
                          (tbl, cutoff))
-            # মুছে যাওয়া row-এর পুরনো হিসাবও পরিষ্কার
+            # Old records for the deleted row are also cleared.
             conn.execute(
                 f"DELETE FROM first_seen WHERE tbl=? AND key NOT IN "
                 f"(SELECT CAST({col} AS TEXT) FROM {tbl})", (tbl,))
         except sqlite3.OperationalError:
-            continue  # table এখনো তৈরি হয়নি
+            continue  # The table is not ready yet.
         deleted_total += cur.rowcount
-        print(f"Cleanup: {tbl} থেকে {cur.rowcount}টি মোছা হয়েছে")
+        print(f"Cleanup: {tbl} from {cur.rowcount}It has been wiped.")
 
     conn.commit()
     if deleted_total:
         try:
-            conn.execute("VACUUM")  # file-এর ফাঁকা জায়গা ফেরত দেয়
+            conn.execute("VACUUM")  # returns the free space in a file
         except sqlite3.OperationalError as e:
-            print("VACUUM এড়ানো হয়েছে:", e)
+            print("VACUUM has been avoided:", e)
     conn.close()
-    print(f"Cleanup শেষ: মোট {deleted_total}টি মোছা হয়েছে ({DAYS} দিনের পুরনো)")
+    print(f"Cleanup complete: Total {deleted_total}It has been wiped.({DAYS} A day old)")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
-"""print() এর সব লেখা terminal-এর পাশাপাশি logs/hub.log file-এও জমায়।
-file ১ MB হলে নতুন file শুরু হয়, সর্বোচ্চ ৫টা পুরনো file থাকে (প্রায় ৬ MB)।"""
+"""Everything printed via `print()` is captured both in the terminal and in the `logs/hub.log` file.
+When a file reaches 1 MB, a new file is created; up to 5 older files are kept (totaling approximately 6 MB)."""
 import os
 import sys
 import logging
@@ -18,7 +18,7 @@ class Tee:
         try:
             self.stream.write(text)
         except Exception:
-            pass  # terminal-এর encoding সমস্যায় log যেন বন্ধ না হয়
+            pass  # Ensure that logs do not stop due to terminal encoding issues.
         self.buf += text
         while "\n" in self.buf:
             line, self.buf = self.buf.split("\n", 1)
@@ -47,4 +47,4 @@ def setup():
     logger.propagate = False
     sys.stdout = Tee(sys.stdout, logger, logging.INFO)
     sys.stderr = Tee(sys.stderr, logger, logging.ERROR)
-    print("Logging চালু: logs/hub.log")
+    print("Logging enabled: logs/hub.log")

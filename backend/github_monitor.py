@@ -1,4 +1,4 @@
-"""GitHub Security Advisories (Critical/High) সংগ্রহ ও alert।"""
+"""Collection of and alerts for GitHub Security Advisories (Critical/High)."""
 import sqlite3
 import requests
 from telegram_bot import send, format_alert
@@ -8,7 +8,7 @@ HEADERS = {
     "Accept": "application/vnd.github+json",
     "User-Agent": "cyber-intelligence-hub",
 }
-MAX_ALERTS = 10  # প্রতি চক্রে সর্বোচ্চ alert
+MAX_ALERTS = 10  # Maximum alert in every cycle
 
 
 def init_db():
@@ -41,7 +41,7 @@ def fetch(severity):
 
 
 def collect_ghsa():
-    # দুটো request-ই সফল হলে তবেই save, যাতে অর্ধেক data দিয়ে baseline না হয়
+    # Save only if both requests are successful, to ensure the baseline isn't created using incomplete data.
     advisories = fetch("critical") + fetch("high")
     conn = init_db()
     new_count = 0
@@ -69,7 +69,7 @@ def alert_new_ghsa():
         "SELECT 1 FROM alerts_sent WHERE item_id='ghsa:__baseline__'").fetchone()
     if not baseline:
         if not conn.execute("SELECT 1 FROM ghsa").fetchone():
-            print("GitHub: এখনো data নেই, baseline পরে হবে।")
+            print("GitHub: No data yet; baseline to be added later.")
             return
         conn.execute("INSERT OR IGNORE INTO alerts_sent "
                      "SELECT 'ghsa:' || ghsa_id FROM ghsa")
@@ -86,23 +86,23 @@ def alert_new_ghsa():
                            ORDER BY published DESC""").fetchall()
     sent = 0
     for ghsa_id, cve_id, severity, summary, packages, url, published in rows:
-        # High শুধু digest-এ। KEV বা NVD থেকে আগে alert গেলে আবার নয়
+        # 'High' only in the digest. Not included again if an alert has already been sent via KEV or NVD.
         duplicate = cve_id and conn.execute(
             """SELECT 1 FROM alerts_sent WHERE item_id IN (?, ?)""",
             (cve_id, "nvd:" + cve_id)).fetchone()
         if severity == "CRITICAL" and not duplicate:
             if sent >= MAX_ALERTS:
-                continue  # বাকিগুলো পরের বারে
+                continue  # The rest, next time.
             send(format_alert(
                 "CRITICAL", summary,
-                [("Advisory", ghsa_id), ("CVE", cve_id or "এখনো নেই"),
+                [("Advisory", ghsa_id), ("CVE", cve_id or "Not yet"),
                  ("Affected", packages or "Unknown"),
                  ("Category", "Open Source Vulnerability"),
                  ("Source", "GitHub Security Advisories")],
                 url, published))
             sent += 1
             if cve_id:
-                mark_sent(conn, "nvd:" + cve_id)  # পরে NVD থেকে একই alert আটকাতে
+                mark_sent(conn, "nvd:" + cve_id)  # To block the same alert from NVD later
         mark_sent(conn, "ghsa:" + ghsa_id)
         conn.commit()
     print(f"{sent} GitHub alerts sent")
@@ -110,4 +110,4 @@ def alert_new_ghsa():
 
 if __name__ == "__main__":
     collect_ghsa()
-    print("(alert যায় scheduler থেকে)")
+    print("(The alert is sent from the scheduler.)")

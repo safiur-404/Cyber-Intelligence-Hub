@@ -27,14 +27,14 @@ def run_step(name, func):
 
 
 def job():
-    print(f"[{datetime.now():%Y-%m-%d %H:%M}] চেক শুরু...")
-    # ১. আগে সব source থেকে তথ্য সংগ্রহ
+    print(f"[{datetime.now():%Y-%m-%d %H:%M}] Check begins...")
+    # 1. First, collect information from all sources
     run_step("RSS", collector.collect)
     run_step("KEV", cve_monitor.collect_kev)
     run_step("CIRT", cirt_monitor.collect_cirt)
     run_step("NVD", nvd_monitor.collect_nvd)
     run_step("GitHub", github_monitor.collect_ghsa)
-    # ২. তারপর alert
+    # 2. Then, an alert
     run_step("KEV alert", telegram_bot.alert_new_kev)
     run_step("News alert", telegram_bot.alert_priority_news)
     run_step("CIRT alert", telegram_bot.alert_new_cirt)
@@ -53,12 +53,12 @@ if __name__ == "__main__":
     sched = BlockingScheduler(timezone="Asia/Dhaka")
     sched.add_job(job, "interval", minutes=30, next_run_time=datetime.now())
     sched.add_job(daily_digest.run, "cron", hour=21, minute=0)
-    # দিনে একবার tool release, শুক্রবার রাত ৮টায় project তালিকা
+    # Tool release once a day; project list available Friday at 8 PM.
     sched.add_job(github_projects.check_releases, "interval", hours=24,
                   next_run_time=datetime.now())
     sched.add_job(github_projects.weekly_projects, "cron", day_of_week="fri",
                   hour=20, minute=0, misfire_grace_time=3600)
-    sched.add_job(backup.run, "cron", hour=3, minute=0)  # cleanup-এর আগে
+    sched.add_job(backup.run, "cron", hour=3, minute=0)  # before cleanup
     sched.add_job(cleanup.run, "cron", hour=3, minute=30)
-    print("Scheduler চালু। প্রতি ৩০ মিনিটে চেক, রাত ৯টায় Digest। বন্ধ করতে Ctrl + C।")
+    print("Scheduler is running. Checks every 30 minutes; digest at 9 PM. Press Ctrl + C to stop.")
     sched.start()

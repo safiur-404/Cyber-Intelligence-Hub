@@ -31,7 +31,7 @@ def collect_kev():
                  v["dueDate"], v.get("knownRansomwareCampaignUse", "")))
             new_count += 1
         except sqlite3.IntegrityError:
-            pass  # আগেই save করা আছে
+            pass  # It is already saved.
     conn.commit()
     print(f"{new_count} new KEV entries saved")
 

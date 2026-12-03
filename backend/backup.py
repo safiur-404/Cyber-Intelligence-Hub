@@ -1,5 +1,5 @@
-"""hub.db-র দৈনিক backup: backups/hub-YYYY-MM-DD.db, সর্বশেষ ৭টা রাখে।
-SQLite-এর নিজস্ব backup পদ্ধতি, তাই scheduler চলা অবস্থাতেও নিরাপদ।"""
+"""Daily backup of hub.db: backups/hub-YYYY-MM-DD.db, keeps the last 7. 
+It uses SQLite's own backup method, so it is safe even while the scheduler is running."""
 import os
 import glob
 import sqlite3
@@ -13,7 +13,7 @@ KEEP = 7
 
 def run():
     if not os.path.exists(DB):
-        print("Backup: hub.db পাওয়া যায়নি")
+        print("Backup: hub.db not found")
         return
     os.makedirs(BACKUP_DIR, exist_ok=True)
     name = os.path.join(BACKUP_DIR, f"hub-{datetime.now():%Y-%m-%d}.db")
@@ -31,14 +31,14 @@ def run():
         src.close()
     if ok != "ok":
         os.remove(tmp)
-        print("Backup ব্যর্থ: integrity check পাশ করেনি:", ok)
+        print("Backup failed: integrity check did not pass:", ok)
         return
-    os.replace(tmp, name)  # সফল হলে তবেই আজকের backup বদলায়
+    os.replace(tmp, name)  # Only if it succeeds will today's backup be changed
 
     for old in sorted(glob.glob(os.path.join(BACKUP_DIR, "hub-*.db")))[:-KEEP]:
         os.remove(old)
     size = os.path.getsize(name) / 1024 / 1024
-    print(f"Backup সম্পন্ন: {os.path.basename(name)} ({size:.2f} MB)")
+    print(f"Backup complete: {os.path.basename(name)} ({size:.2f} MB)")
 
 
 if __name__ == "__main__":

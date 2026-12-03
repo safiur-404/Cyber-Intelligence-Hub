@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 NVD_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
-API_KEY = os.getenv("NVD_API_KEY")  # ঐচ্ছিক, থাকলে rate limit বেশি পাওয়া যায)
+API_KEY = os.getenv("NVD_API_KEY")  # Optional (providing this allows for a higher rate limit)
 SEVERITIES = ["CRITICAL", "HIGH"]
 
 
@@ -61,7 +61,7 @@ def collect_nvd(days=2):
         cve = v["cve"]
         severity, score = best_metric(cve)
         if severity is None:
-            unscored += 1  # স্কোর এখনো বসেনি
+            unscored += 1  # The score hasn't been recorded yet.
             continue
         if severity.upper() not in SEVERITIES:
             continue
@@ -73,8 +73,8 @@ def collect_nvd(days=2):
         except sqlite3.IntegrityError:
             pass
     conn.commit()
-    print(f"NVD: মোট {len(vulns)}টি CVE, স্কোরহীন {unscored}টি, "
-          f"{new_count}টি নতুন Critical/High সেভ হয়েছে")
+    print(f"NVD: Total {len(vulns)}CVE, unscored {unscored}, "
+          f"{new_count}New Critical/High items have been saved.")
 
 
 if __name__ == "__main__":

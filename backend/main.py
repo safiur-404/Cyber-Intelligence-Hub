@@ -22,7 +22,7 @@ def query(sql, params=()):
     try:
         return [dict(r) for r in conn.execute(sql, params).fetchall()]
     except sqlite3.OperationalError:
-        return []  # table এখনো তৈরি হয়নি
+        return []  # The table is not ready yet.
     finally:
         conn.close()
 
@@ -101,7 +101,7 @@ def cirt(limit: int = Query(50, ge=1, le=200)):
     return query("""SELECT url, kind, title, published FROM cirt
                     ORDER BY published DESC LIMIT ?""", (limit,))
 def to_dt(text):
-    """RSS, ISO বা শুধু তারিখ, যেকোনো ফরম্যাট থেকে UTC datetime বানায়।"""
+    """It creates a UTC datetime from any format—RSS, ISO, or simply a date."""
     if not text:
         return None
     try:

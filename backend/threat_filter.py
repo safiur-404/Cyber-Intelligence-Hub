@@ -22,8 +22,8 @@ def _match(text):
 
 
 def classify(title, summary=""):
-    """শিরোনামে মিললে পুরো গুরুত্ব। শুধু summary-তে মিললে CRITICAL কমে HIGH হয়,
-    আর HIGH-এর শব্দ summary-তে মিললে ধরা হয় না।"""
+    """A match in the title carries full weight. If a match is found only in the summary, the severity is downgraded from CRITICAL to HIGH; 
+    furthermore, matches for terms classified as HIGH are not taken into account when they appear only in the summary."""
     hit = _match(title)
     if hit:
         return hit

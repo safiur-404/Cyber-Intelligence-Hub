@@ -3,13 +3,13 @@ import sys
 import sqlite3
 from datetime import datetime
 
-# backend folder-এর file গুলো import করার জন্য
+# to import files from the backend folder
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 from telegram_bot import send
 from threat_filter import classify
 
 DB = "hub.db"
-LIMIT = 3800  # Telegram-এর সীমা ৪০৯৬ অক্ষর
+LIMIT = 3800  # Telegram limit is 4096 characters
 
 
 def get_state(conn, key, default="0"):
@@ -22,7 +22,7 @@ def set_state(conn, key, value):
 
 
 def send_long(text):
-    """লম্বা message ভেঙে একাধিক অংশে পাঠায়।"""
+    """It breaks long messages into multiple parts before sending them."""
     part = ""
     for line in text.split("\n"):
         if len(part) + len(line) + 1 > LIMIT:
@@ -42,7 +42,7 @@ def build_digest():
         "SELECT id, source, title, link, summary FROM news WHERE id > ?",
         (last_id,)).fetchall()
 
-    # গুরুত্ব অনুযায়ী সাজাও: CRITICAL > HIGH > বাকি, তারপর নতুন আগে
+    # Sort by priority: CRITICAL > HIGH > others, then newest first
     weight = {"CRITICAL": 2, "HIGH": 1}
     scored = []
     for nid, source, title, link, summary in rows:
@@ -67,13 +67,13 @@ def build_digest():
     today = datetime.now().strftime("%d %B %Y")
     out = [f"📋 Daily Cybersecurity Digest — {today}", ""]
 
-    out.append(f"📰 Top {len(top)} News (নতুন article: {len(rows)}টি)")
+    out.append(f"📰 Top {len(top)} News (New article: {len(rows)})")
     for i, (_, _, source, title, link, res) in enumerate(top, 1):
         tag = f" [{res[0]}]" if res else ""
         out.append(f"{i}. {title}{tag}")
         out.append(f"   {source} — {link}")
     if not top:
-        out.append("আজ নতুন কোনো article আসেনি।")
+        out.append("No new article has appeared today.")
     try:
         cves = conn.execute("""SELECT cve_id, severity, score FROM cve_nvd
                                WHERE published >= date('now','-1 day')
@@ -88,19 +88,19 @@ def build_digest():
     except sqlite3.OperationalError:
         ghsa = []
     out.append("")
-    out.append(f"🐙 GitHub Security Advisories (গত ২৪ ঘণ্টা): {len(ghsa)}টি দেখানো হচ্ছে")
+    out.append(f"🐙 GitHub Security Advisories (The last 24 hours): {len(ghsa)}It is being shown")
     for severity, summary, url in ghsa:
         out.append(f"• [{severity}] {summary}")
         out.append(f"  {url}")
     out.append("")
-    out.append(f"🔎 গত ২৪ ঘণ্টার Critical/High CVE (NVD): {len(cves)}টি দেখানো হচ্ছে")
+    out.append(f"🔎 The last 24 hours Critical/High CVE (NVD): {len(cves)}It is being shown")
     for cve_id, sev, score in cves:
         out.append(f"• {cve_id} — {sev} (CVSS {score})")
 
     out.append("")
-    out.append(f"🛡️ গত ২৪ ঘণ্টায় CISA KEV-তে যোগ হয়েছে: {len(kev)}টি")
+    out.append(f"🛡️ Added to CISA KEV in the last 24 hours: {len(kev)}")
     for cve, vendor, product, ransom in kev:
-        extra = " (ransomware-এ ব্যবহৃত)" if ransom == "Known" else ""
+        extra = " (used in ransomware)" if ransom == "Known" else ""
         out.append(f"• {cve} — {vendor} {product}{extra}")
 
     out.append("")
@@ -110,12 +110,12 @@ def build_digest():
                              ORDER BY published DESC LIMIT 5""").fetchall()
     except sqlite3.OperationalError:
         bd = []
-    out.append(f"🇧🇩 Bangladesh CIRT (গত ৭ দিন): {len(bd)}টি")
+    out.append(f"🇧🇩 Bangladesh CIRT (last 7 days): {len(bd)}")
     for kind, published, title, url in bd:
         out.append(f"• [{kind}] {title}")
         out.append(f"  {published[:10]} — {url}")
 
-    # সফলভাবে পাঠানোর পরেই state বদলাবে, তাই পাঠাতে ব্যর্থ হলে news হারাবে না
+    # The state will change only after a successful send; therefore, the news will not be lost if the send operation fails.
     return conn, "\n".join(out), (max(r[0] for r in rows) if rows else last_id)
 
 

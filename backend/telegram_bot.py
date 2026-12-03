@@ -91,7 +91,7 @@ def alert_priority_news():
         result = classify(title, summary)
         if result:
             if sent >= 10:
-                continue  # বাকিগুলো পরের বারে যাবে
+                continue  # The rest will go next time.
             level, category = result
             msg = format_alert(
                 level, title,
@@ -133,7 +133,7 @@ def alert_new_cirt():
         conn.execute("INSERT INTO alerts_sent VALUES (?)", ("cirt:" + url,))
         conn.commit()
     print(f"{len(rows)} CIRT alerts sent")
-ALERT_SEVERITIES = {"CRITICAL"}  # HIGH-ও চাইলে {"CRITICAL", "HIGH"} করো
+ALERT_SEVERITIES = {"CRITICAL"}  # If you want to include 'HIGH' as well, change it to {"CRITICAL", "HIGH"}.
 
 
 def alert_new_nvd():
@@ -159,7 +159,7 @@ def alert_new_nvd():
     sent = 0
     for cve_id, published, severity, score, desc in rows:
         in_kev = conn.execute("SELECT 1 FROM kev WHERE cve_id=?", (cve_id,)).fetchone()
-        # KEV-তে থাকলে সেখান থেকেই আলাদা alert যায়, আবার পাঠানোর দরকার নেই
+        # If it is in KEV, a separate alert is already triggered from there; there is no need to send it again.
         if severity in ALERT_SEVERITIES and not in_kev:
             res = classify("", desc)
             category = res[1] if res else "Vulnerability"
@@ -179,11 +179,11 @@ def alert_new_nvd():
 if __name__ == "__main__":
     arg = sys.argv[1] if len(sys.argv) > 1 else ""
     if arg == "test":
-        send("✅ Cyber Intelligence Hub bot কাজ করছে!")
+        send("✅ The Cyber ​​Intelligence Hub bot is up and running!")
     elif arg == "sample":
         send(format_alert(
             "CRITICAL", "New Vulnerability Detected",
-            [("CVE", "CVE-0000-0000 (নমুনা)"), ("Severity", "Critical"),
+            [("CVE", "CVE-0000-0000 (Sample)"), ("Severity", "Critical"),
              ("Category", "Remote Code Execution"), ("Source", "Official Security Advisory")],
             "https://example.com", "2026-11-30"))
     
