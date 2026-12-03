@@ -8,12 +8,14 @@ from email.utils import parsedate_to_datetime
 
 sys.path.insert(0, os.path.dirname(__file__))
 from threat_filter import classify
+import auth
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DB = os.path.join(ROOT, "hub.db")
 INDEX = os.path.join(ROOT, "dashboard", "index.html")
 
 app = FastAPI(title="Cyber Intelligence Hub")
+auth.install(app)
 
 
 def query(sql, params=()):

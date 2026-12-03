@@ -12,6 +12,7 @@ body{background:radial-gradient(900px 500px at 80% -10%,#2a0d12 0,transparent 60
  font:14px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;display:flex;min-height:100vh}
 .mono{font-family:ui-monospace,Consolas,"Courier New",monospace}
 aside{width:230px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+#logout{margin-top:14px}#logout button{width:100%;background:none;border:1px solid var(--line);color:var(--muted);padding:9px;border-radius:8px;font:inherit;cursor:pointer}#logout button:hover{color:var(--red);border-color:var(--red)}
 .brand{display:flex;gap:10px;align-items:center;font-weight:700;font-size:17px;padding:4px 8px 18px}
 .logo{width:30px;height:34px;background:linear-gradient(160deg,var(--red),var(--red2));clip-path:polygon(50% 0,100% 18%,100% 58%,50% 100%,0 58%,0 18%)}
 .brand small{display:block;color:var(--muted);font-weight:400;font-size:11px}
@@ -61,6 +62,7 @@ input{flex:1;min-width:150px}
  body{flex-direction:column}
  aside{width:100%;height:auto;position:sticky;top:0;z-index:5;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
  .brand{padding:0;font-size:15px;flex-shrink:0}.brand small{display:none}
+ #logout{margin:0;flex-shrink:0}#logout button{width:auto;padding:8px 12px}
  nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
  nav button{width:auto;margin:0;padding:8px 12px}
  main{padding:16px 14px 32px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
@@ -74,6 +76,9 @@ input{flex:1;min-width:150px}
 <aside>
  <div class="brand"><div class="logo"></div><div>Cyber Hub<small>Intelligence Platform</small></div></div>
  <nav id="nav"></nav>
+ <form id="logout" method="post" action="/logout" hidden>
+  <button type="submit">Log out</button>
+</form>
 </aside>
 <main>
  <div class="top">
@@ -155,6 +160,7 @@ function pick(n){[...nav.children].forEach(b=>b.classList.toggle("on",b.dataset.
  const box=document.getElementById("view");box.replaceChildren(el("div",{class:"empty",textContent:"Loading…"}));
  V[n](box).catch(()=>fill(box,[]))}
 Object.entries(T).forEach(([k,[l]])=>{const b=el("button",{textContent:l});b.dataset.t=k;b.onclick=()=>pick(k);nav.append(b)});
+api("/api/auth").then(x=>{document.getElementById("logout").hidden=!x.enabled}).catch(()=>{});
 loadTop();loadHealth();pick("dash");setInterval(()=>{loadTop();loadHealth()},60000);
 </script>
 </body>
