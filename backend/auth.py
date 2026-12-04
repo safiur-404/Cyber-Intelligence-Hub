@@ -20,7 +20,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 load_dotenv()
 
 COOKIE = "hub_session"
-SESSION_SECONDS = 7 * 24 * 3600
+SESSION_SECONDS = 6 * 3600
 ITERATIONS = 200_000
 MAX_FAILS = 5
 LOCK_SECONDS = 300
@@ -143,7 +143,7 @@ def install(app):
             response = RedirectResponse("/", status_code=303)
             secure = (request.url.scheme == "https"
                       or request.headers.get("x-forwarded-proto") == "https")
-            response.set_cookie(COOKIE, new_token(), max_age=SESSION_SECONDS,
+            response.set_cookie(COOKIE, new_token(),
                                 httponly=True, samesite="lax", secure=secure)
             return response
         _record_fail(ip)
