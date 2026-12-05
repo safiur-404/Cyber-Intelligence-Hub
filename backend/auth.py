@@ -19,6 +19,23 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 load_dotenv()
 
+import logging
+from logging.handlers import RotatingFileHandler
+
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+_audit = logging.getLogger("hub.auth")
+if not _audit.handlers:
+    try:
+        os.makedirs(os.path.join(_ROOT, "logs"), exist_ok=True)
+        _h = RotatingFileHandler(os.path.join(_ROOT, "logs", "auth.log"),
+                                 maxBytes=500_000, backupCount=3, encoding="utf-8")
+        _h.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
+        _audit.addHandler(_h)
+    except OSError:
+        pass  # If the log file cannot be created, login must still work.
+    _audit.setLevel(logging.INFO)
+    _audit.propagate = False
+
 COOKIE = "hub_session"
 SESSION_SECONDS = 6 * 3600
 ITERATIONS = 200_000
@@ -135,11 +152,13 @@ def install(app):
     async def login(request: Request):
         ip = request.client.host if request.client else "unknown"
         if _locked(ip):
+            _audit.warning("LOCKED ip=%s", ip)
             return _page("Too many attempts. Try again in a few minutes.", 429)
         form = parse_qs((await request.body()).decode("utf-8", "ignore"))
         password = form.get("password", [""])[0]
         if enabled() and check_password(password, os.getenv("DASHBOARD_PASSWORD_HASH", "")):
             _fails.pop(ip, None)
+            _audit.info("LOGIN_OK ip=%s", ip)
             response = RedirectResponse("/", status_code=303)
             secure = (request.url.scheme == "https"
                       or request.headers.get("x-forwarded-proto") == "https")
@@ -147,6 +166,7 @@ def install(app):
                                 httponly=True, samesite="lax", secure=secure)
             return response
         _record_fail(ip)
+        _audit.warning("LOGIN_FAIL ip=%s", ip)
         return _page("Incorrect password.", 401)
 
     @app.post("/logout", include_in_schema=False)
