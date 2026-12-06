@@ -16,6 +16,7 @@ from urllib.parse import parse_qs
 from dotenv import load_dotenv
 from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from starlette.concurrency import run_in_threadpool
 
 load_dotenv()
 
@@ -99,6 +100,10 @@ def _locked(ip):
 
 
 def _record_fail(ip):
+    if len(_fails) > 5000:  # Drop expired entries so the table cannot grow forever.
+        now = time.time()
+        for k in [k for k, (_, s) in _fails.items() if now - s >= LOCK_SECONDS]:
+            _fails.pop(k, None)
     count, start = _fails.get(ip, (0, time.time()))
     _fails[ip] = (count + 1, start)
 
@@ -124,9 +129,20 @@ def _page(error="", status=200):
     html = LOGIN_PAGE.replace("__ERROR__", f'<div class="err">{error}</div>' if error else "")
     return HTMLResponse(html, status_code=status)
 
+async def _read_limited(request, limit=4096):
+    """Read the request body, but give up if it is larger than `limit` bytes."""
+    chunks, size = [], 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > limit:
+            return None
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 def install(app):
     if not enabled():
+        if os.getenv("REQUIRE_AUTH") == "1":
+            raise RuntimeError("REQUIRE_AUTH=1 but DASHBOARD_PASSWORD_HASH is not set")
         print("WARNING: dashboard authentication is DISABLED "
               "(set DASHBOARD_PASSWORD_HASH). Use only on 127.0.0.1.")
 
@@ -142,6 +158,7 @@ def install(app):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"
         return response
 
     @app.get("/login", include_in_schema=False)
@@ -154,9 +171,14 @@ def install(app):
         if _locked(ip):
             _audit.warning("LOCKED ip=%s", ip)
             return _page("Too many attempts. Try again in a few minutes.", 429)
-        form = parse_qs((await request.body()).decode("utf-8", "ignore"))
-        password = form.get("password", [""])[0]
-        if enabled() and check_password(password, os.getenv("DASHBOARD_PASSWORD_HASH", "")):
+        raw = await _read_limited(request)
+        if raw is None:
+            return _page("Request too large.", 413)
+        form = parse_qs(raw.decode("utf-8", "ignore"))
+        password = form.get("password", [""])[0][:256]
+        ok = enabled() and await run_in_threadpool(
+            check_password, password, os.getenv("DASHBOARD_PASSWORD_HASH", ""))
+        if ok:
             _fails.pop(ip, None)
             _audit.info("LOGIN_OK ip=%s", ip)
             response = RedirectResponse("/", status_code=303)
